@@ -15,7 +15,8 @@ This integration adds Telegram as another secure access channel. It does not rep
 
 Public:
 - `/start`, `/help`
-- `/posts` — latest published posts
+- `/posts [category]` — latest published posts, optionally filtered by category
+- `/categories` — list published post categories
 - `/library` — link to the existing library (including guest reading)
 - `/services`
 - `/contact`
@@ -27,7 +28,7 @@ Linked administrators:
 - `/recent` — recently updated posts
 - `/libraryadmin` — open the existing Library Admin
 
-This first phase is intentionally read-only. It does not publish, edit, delete, invite, or broadcast anything from Telegram. Those write actions will be added in later phases with confirmation prompts and activity logging.
+The expanded control-center phase remains intentionally read-only. It does not publish, edit, delete, invite, or broadcast anything from Telegram. Drafts and campaign information are view-only; administrators must use the existing website dashboard for changes. Any future write actions will require explicit confirmation prompts, permission checks and activity logging.
 
 ## Required Supabase secrets
 
