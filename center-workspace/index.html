@@ -496,7 +496,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <form id="campaignForm" class="form-grid">
   <label>Campaign / post name<input id="campaignName" required maxlength="140" placeholder="e.g. Alcohol awareness — Post 02"></label>
   <label>Objective<input id="campaignObjective" maxlength="500" placeholder="What should this post help the audience understand or do?"></label>
-  <label>Primary audience<input id="campaignAudience" maxlength="250" placeholder="Youth and wider community"></label>
+  <label>Primary audience<input id="campaignAudience" maxlength="250" placeholder="Youth and wider community"></label><label style="grid-column:1/-1">Draft caption<textarea id="campaignCaption" rows="4" placeholder="Paste the proposed social media caption here…"></textarea></label><label style="grid-column:1/-1">Hashtags<input id="campaignHashtags" placeholder="#YouthOfTayitu #HealthyYouth"></label>
   <label>Language<select id="campaignLanguage"><option value="am">Amharic</option><option value="en">English</option><option value="both">Amharic + English</option></select></label>
   <label>Platform<select id="campaignPlatform"><option value="facebook">Facebook Page</option></select></label>
   <div class="form-actions"><button type="submit">Create campaign record</button></div>
@@ -961,7 +961,7 @@ function showPage(page){
  document.querySelectorAll('.dash-nav[data-page]').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
  window.scrollTo({top:0,behavior:'smooth'});
  if(page==='posts')renderPosts();
- if(page==='activity'&&isSuperAdmin())loadActivityLogs();
+ if(page==='activity'&&isSuperAdmin())loadActivityLogs();\n if(page==='campaigns'&&isSuperAdmin())loadCampaigns();
  if(page==='canva'&&isSuperAdmin())handleCanvaCallbackResult();
   if(page==='profile')loadAdminProfile();
   if(page==='youth-links')loadYouthLinks();
@@ -1268,7 +1268,7 @@ async function loadCampaigns(){
 }
 $('campaignForm')?.addEventListener('submit',async e=>{
  e.preventDefault();if(!isSuperAdmin()){message('Only the website owner can create campaigns.');return}
- const row={name:$('campaignName').value.trim(),objective:$('campaignObjective').value.trim(),audience:$('campaignAudience').value.trim(),language:$('campaignLanguage').value,platform:$('campaignPlatform').value,status:'brief',created_by:currentUser.id};
+ const row={name:$('campaignName').value.trim(),objective:$('campaignObjective').value.trim(),audience:$('campaignAudience').value.trim(),language:$('campaignLanguage').value,platform:$('campaignPlatform').value,status:'brief',content:{caption:$('campaignCaption').value.trim(),hashtags:$('campaignHashtags').value.trim()},created_by:currentUser.id};
  const {error}=await client.from('campaign_workflows').insert(row);
  if(error){message('Could not create campaign: '+error.message);return}
  await logActivity('Created campaign workflow','campaign',row.name);
