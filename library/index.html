@@ -124,23 +124,33 @@ async function openBook(id,resume=false){
  readerBook=book;readerPosition={};if(resume){const old=history.find(s=>s.book_id===id);readerPosition=old?.last_position||{}}
  $("readerModal").classList.add("open");$("readerTitle").textContent=book.title;$("readerStage").innerHTML='<div class="empty">Securing your book…</div>';$("readerBottom").textContent="Opening book";
  $("bookmarkBook").textContent=bookmarks.has(id)?"★ Saved":"☆ Save";$("downloadBook").hidden=!book.allow_download;
- const {data:session,error:sessionError}=await client.rpc("library_start_reading_session",{p_book_id:id});
- if(sessionError){notice(sessionError.message);closeReader();return}sessionId=session;
  try{
+  const {data:session,error:sessionError}=await client.rpc("library_start_reading_session",{p_book_id:id});
+  if(sessionError){sessionId=null;console.warn("Library progress tracking could not start:",sessionError.message);notice("The book will open, but reading progress could not start: "+sessionError.message);}
+  else sessionId=session;
   const file=await getFileUrl(id,"read");
   if(book.format==="pdf")await openPdf(file.url);else await openEpub(file.url);
-  startHeartbeat();
- }catch(err){notice(err.message);$("readerStage").innerHTML='<div class="empty">Could not open this book. Please try again.</div>';$("readerBottom").textContent="";}
+  if(sessionId)startHeartbeat();
+ }catch(err){notice(err.message||"Could not open this book.");$("readerStage").innerHTML='<div class="empty">Could not open this book: '+esc(err.message||"Please try again.")+'</div>';$("readerBottom").textContent="";}
+}
+function showNativePdf(url,reason){
+ const frame=document.createElement("iframe");
+ frame.src=url;frame.title="Book reader";frame.style.cssText="display:block;width:100%;height:100%;min-height:70vh;border:0;background:#fff";
+ $("readerStage").replaceChildren(frame);
+ $("readerBottom").textContent="Opened with your browser’s PDF reader. Page-by-page progress may be unavailable in this fallback.";
+ if(reason)console.warn("PDF.js reader unavailable; using native PDF viewer:",reason);
 }
 async function openPdf(url){
- if(!window.pdfjsLib)throw new Error("PDF reader did not load. Refresh and try again.");
- pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
- pdfDoc=await pdfjsLib.getDocument(url).promise;
- pdfPage=Math.min(Math.max(1,Number(readerPosition.page)||1),pdfDoc.numPages);
- $("readerStage").innerHTML='<div class="pdf-stage"><canvas id="pdfCanvas"></canvas></div>';
- $("readerBottom").innerHTML='<button id="pdfPrev">← Previous</button><span id="pdfPageLabel"></span><button id="pdfNext">Next →</button>';
- $("pdfPrev").onclick=()=>renderPdfPage(pdfPage-1);$("pdfNext").onclick=()=>renderPdfPage(pdfPage+1);
- await renderPdfPage(pdfPage);
+ try{
+  if(!window.pdfjsLib)throw new Error("PDF reader library did not load.");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  pdfDoc=await pdfjsLib.getDocument({url,withCredentials:false}).promise;
+  pdfPage=Math.min(Math.max(1,Number(readerPosition.page)||1),pdfDoc.numPages);
+  $("readerStage").innerHTML='<div class="pdf-stage"><canvas id="pdfCanvas"></canvas></div>';
+  $("readerBottom").innerHTML='<button id="pdfPrev">← Previous</button><span id="pdfPageLabel"></span><button id="pdfNext">Next →</button>';
+  $("pdfPrev").onclick=()=>renderPdfPage(pdfPage-1);$("pdfNext").onclick=()=>renderPdfPage(pdfPage+1);
+  await renderPdfPage(pdfPage);
+ }catch(error){pdfDoc=null;showNativePdf(url,error?.message||String(error));}
 }
 async function renderPdfPage(n){
  if(!pdfDoc||pdfRendering||n<1||n>pdfDoc.numPages)return;pdfRendering=true;pdfPage=n;
@@ -158,7 +168,7 @@ function markActivity(){lastActivity=Date.now()}
 ["pointerdown","keydown","touchstart","wheel"].forEach(event=>document.addEventListener(event,markActivity,{passive:true}));
 async function heartbeat(active=true){
  if(!sessionId)return;
- const isActive=active&&document.visibilityState==="visible"&&Date.now()-lastActivity<60000;
+ const isActive=active&&document.visibilityState==="visible"&&$("readerModal").classList.contains("open");
  const {error}=await client.rpc("library_heartbeat_reading_session",{p_session_id:sessionId,p_position:readerPosition,p_active:isActive});
  if(error)console.warn("Library heartbeat failed",error.message);
 }
@@ -167,7 +177,7 @@ function onVisibility(){if(document.visibilityState==="hidden")heartbeat(false)}
 window.addEventListener("pagehide",()=>{if(sessionId)client.rpc("library_finish_reading_session",{p_session_id:sessionId,p_position:readerPosition,p_active:false});});
 async function closeReader(){
  clearInterval(heartbeatTimer);document.removeEventListener("visibilitychange",onVisibility);
- if(sessionId){await client.rpc("library_finish_reading_session",{p_session_id:sessionId,p_position:readerPosition,p_active:document.visibilityState==="visible"&&Date.now()-lastActivity<60000});sessionId=null}
+ if(sessionId){await client.rpc("library_finish_reading_session",{p_session_id:sessionId,p_position:readerPosition,p_active:document.visibilityState==="visible"&&$("readerModal").classList.contains("open")});sessionId=null}
  if(readerEngine){try{readerEngine.destroy()}catch{}readerEngine=null}
  pdfDoc=null;readerBook=null;$("readerModal").classList.remove("open");if(user){await loadReaderData()}
 }
