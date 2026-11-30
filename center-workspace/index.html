@@ -377,6 +377,53 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:620px){.cms-toolbar{align-items:flex-start;flex-direction:column}.cms-toolbar button{width:100%}.cms-tools{align-items:stretch;flex-direction:column}.cms-tools input{max-width:none}.cms-tool-actions button{flex:1}.cms-section summary{gap:9px;padding:13px 11px}.cms-section-icon{width:35px;height:35px;flex-basis:35px}.cms-section-copy small{font-size:11px}.cms-section-count{font-size:10px;padding:4px 7px}.cms-section-body{padding:4px 12px 14px}.cms-save-row{align-items:stretch;flex-direction:column}.cms-save-row button{width:100%}}
 
 .overview-destination{cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}.overview-destination:hover,.overview-destination:focus-visible{transform:translateY(-2px);border-color:var(--accent,#16845B);box-shadow:0 10px 26px rgba(16,36,58,.12);outline:none}.overview-destination:focus-visible{outline:3px solid rgba(22,132,91,.35);outline-offset:3px}.overview-destination-hint{display:inline-flex;margin-top:14px;color:var(--accent,#16845B);font-weight:700;font-size:13px}
+
+/* Professional activity audit page */
+#page-activity .activity-page-heading{align-items:center;margin-bottom:22px}
+#page-activity .activity-eyebrow{display:inline-block;color:#16845B;font-size:10px;font-weight:850;letter-spacing:1.8px;margin-bottom:7px}
+#page-activity .activity-page-heading h1{margin:0;color:#10243A;font-size:clamp(27px,3vw,36px);letter-spacing:-1px}
+#page-activity .activity-page-heading p{margin:6px 0 0;color:#728096;font-size:14px}
+#page-activity .activity-heading-actions{display:flex;gap:9px;flex-wrap:wrap}
+#page-activity .activity-heading-actions button{margin:0;padding:11px 15px}
+#page-activity .activity-heading-actions button:last-child{background:#16845B}
+#page-activity .activity-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 20px}
+#page-activity .activity-summary-card{display:flex;align-items:center;gap:14px;padding:18px 20px;background:#fff;border:1px solid #E6ECF1;border-radius:16px;box-shadow:0 5px 18px #14243a08}
+#page-activity .activity-summary-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#EDF4FA;color:#193A5E;font-size:22px;font-weight:800}
+#page-activity .activity-summary-card:nth-child(2) .activity-summary-icon{background:#EAF7F0;color:#16845B}
+#page-activity .activity-summary-card:nth-child(3) .activity-summary-icon{background:#FFF6DF;color:#A87916}
+#page-activity .activity-summary-card small{display:block;color:#728096;font-size:12px;font-weight:650}
+#page-activity .activity-summary-card strong{display:block;color:#10243A;font-size:25px;line-height:1.25;margin-top:3px}
+#page-activity .activity-panel{padding:0;overflow:hidden}
+#page-activity .activity-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:23px 25px 17px}
+#page-activity .activity-panel-heading h2{margin:0;color:#10243A;font-size:19px}
+#page-activity .activity-panel-heading p{margin:4px 0 0;font-size:12px}
+#page-activity .activity-live-label{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #DDEFE5;border-radius:30px;background:#F3FAF6;color:#28734F;font-size:9px;font-weight:850;letter-spacing:1px;white-space:nowrap}
+#page-activity .activity-live-label i{width:7px;height:7px;border-radius:50%;background:#28A56A;box-shadow:0 0 0 3px #28A56A20}
+#page-activity .activity-filters{margin:0 24px 16px;padding:13px;background:#F7F9FB;border:1px solid #E8EDF2;border-radius:13px;display:flex;gap:12px;align-items:end}
+#page-activity .activity-search-wrap{position:relative;display:flex;align-items:center;flex:1;min-width:200px}
+#page-activity .activity-search-wrap>span{position:absolute;left:13px;color:#8391A4;font-size:22px;pointer-events:none}
+#page-activity .activity-search-wrap input{padding-left:42px;background:#fff;margin:0}
+#page-activity .activity-filter-select{margin:0;min-width:190px;color:#607087;font-size:10px;text-transform:uppercase;letter-spacing:.8px}
+#page-activity .activity-filter-select select{display:block;margin-top:5px;background:#fff;padding:11px 13px;font-size:13px;text-transform:none;letter-spacing:normal}
+#page-activity .activity-status{padding:0 25px 13px;color:#758398;font-size:12px}
+#page-activity #activityList{display:block;border-top:1px solid #EDF0F4}
+#page-activity .activity-entry{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:14px;align-items:start;padding:17px 25px;border-bottom:1px solid #EDF0F4;background:#fff;transition:background .15s}
+#page-activity .activity-entry:last-child{border-bottom:0}
+#page-activity .activity-entry:hover{background:#FAFCFE}
+#page-activity .activity-entry-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#EEF3F8;color:#29445F;font-size:17px;font-weight:800}
+#page-activity .activity-entry-icon.is-content{background:#EAF7F0;color:#16845B}
+#page-activity .activity-entry-icon.is-access{background:#FFF5DF;color:#A87916}
+#page-activity .activity-entry-icon.is-media{background:#F1EDFA;color:#7153A6}
+#page-activity .activity-entry-main{min-width:0}
+#page-activity .activity-entry-title{color:#1B2D43;font-size:13px;font-weight:800;line-height:1.45}
+#page-activity .activity-entry-target{margin-top:4px;color:#718096;font-size:12px;overflow-wrap:anywhere}
+#page-activity .activity-entry-meta{display:flex;flex-wrap:wrap;gap:7px 12px;margin-top:8px;color:#8995A5;font-size:11px}
+#page-activity .activity-entry-meta span{display:inline-flex;align-items:center;gap:5px}
+#page-activity .activity-type-pill{align-self:start;white-space:nowrap;padding:5px 9px;border-radius:30px;background:#F0F4F8;color:#52657A;font-size:10px;font-weight:750;text-transform:capitalize}
+#page-activity .activity-empty{padding:48px 20px;text-align:center;color:#728096}
+#page-activity .activity-empty strong{display:block;color:#263B52;font-size:15px;margin-bottom:5px}
+#page-activity .activity-entry-details{margin-top:8px;padding:8px 10px;border-radius:8px;background:#F7F9FB;color:#718096;font-size:11px;overflow-wrap:anywhere}
+@media(max-width:680px){#page-activity .activity-summary{grid-template-columns:1fr 1fr}#page-activity .activity-summary-card{padding:14px;gap:10px}#page-activity .activity-summary-card:last-child{grid-column:1/-1}#page-activity .activity-panel-heading{padding:19px 16px 14px}#page-activity .activity-filters{margin:0 14px 14px;display:grid}#page-activity .activity-search-wrap{min-width:0}#page-activity .activity-filter-select{min-width:0}#page-activity .activity-status{padding:0 16px 12px}#page-activity .activity-entry{grid-template-columns:36px minmax(0,1fr);gap:10px;padding:14px 16px}#page-activity .activity-entry-icon{width:36px;height:36px}#page-activity .activity-type-pill{grid-column:2;justify-self:start;margin-top:-4px}#page-activity .activity-heading-actions{width:100%}#page-activity .activity-heading-actions button{flex:1}}
 </style><style id="yot-admin-design-system">
 :root{--navy:#10243A;--navy2:#193650;--gold:#D6A642;--green:#16845B;--paper:#F4F7FA;--ink:#172B40;--muted:#718096;--line:#E3EAF0;--white:#fff;--orange:#D6A642}
 html{scroll-behavior:smooth}
@@ -770,7 +817,9 @@ a{color:#16845B}
 </div>
 </section>
 <section class="page-view owner-only" id="page-activity" hidden>
-<div class="page-heading"><div><h1>Admin activity log</h1><p>Private record of administrator actions. Only the website owner can view this page.</p></div><div><button type="button" class="secondary" id="exportActivity">Export CSV</button><button type="button" class="secondary" id="refreshActivity">Refresh log</button></div></div><div class="panel"><div class="activity-filters"><input id="activitySearch" type="search" placeholder="Filter by admin, action or item…"><select id="activityActionFilter"><option value="all">All actions</option></select></div><div id="activityStatus" class="muted">Loading recent activity…</div><div id="activityList"></div></div>
+<div class="page-heading activity-page-heading"><div><span class="activity-eyebrow">SECURITY &amp; OVERSIGHT</span><h1>Activity log</h1><p>A clear audit trail of actions across your Youth of Tayitu website.</p></div><div class="activity-heading-actions"><button type="button" class="secondary" id="refreshActivity"><span aria-hidden="true">↻</span> Refresh</button><button type="button" id="exportActivity"><span aria-hidden="true">↓</span> Export CSV</button></div></div>
+<div class="activity-summary" id="activitySummary" aria-live="polite"><div class="activity-summary-card"><span class="activity-summary-icon">▤</span><div><small>Recorded actions</small><strong>—</strong></div></div><div class="activity-summary-card"><span class="activity-summary-icon">◷</span><div><small>Today</small><strong>—</strong></div></div><div class="activity-summary-card"><span class="activity-summary-icon">◎</span><div><small>Administrators</small><strong>—</strong></div></div></div>
+<div class="panel activity-panel"><div class="activity-panel-heading"><div><h2>Recent activity</h2><p class="muted">Review who did what and when. The newest actions appear first.</p></div><span class="activity-live-label"><i></i> PRIVATE LOG</span></div><div class="activity-filters"><div class="activity-search-wrap"><span aria-hidden="true">⌕</span><input id="activitySearch" type="search" placeholder="Search people, actions or items…" aria-label="Search activity log"></div><label class="activity-filter-select"><span>Action type</span><select id="activityActionFilter"><option value="all">All actions</option></select></label></div><div id="activityStatus" class="activity-status" role="status" aria-live="polite">Loading recent activity…</div><div id="activityList" aria-label="Activity entries"></div></div>
 </section><div class="dash-footer">Youth of Tayitu · Secure website administration</div></main></div></div><div id="revisionModal" role="dialog" aria-modal="true" aria-labelledby="revisionTitle"><div class="modal-card"><div class="modal-head"><div><h2 id="revisionTitle">Post revision history</h2><p class="muted">Review earlier versions and restore one.</p></div><button type="button" class="secondary" id="closeRevision">Close</button></div><div id="revisionList"></div></div></div><div id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewTitle"><div class="modal-card"><div class="modal-head"><h2 id="previewTitle">Post preview</h2><button type="button" class="secondary" id="closePreview">Close</button></div><div id="previewContent"></div></div></div><div id="message" role="status"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script><script>
 const client=supabase.createClient("https://vroxuvzbnzfelyndchyl.supabase.co","sb_publishable_EAh6WbHkV-FRnSx6SjRUgw_ev0JMnZH");
