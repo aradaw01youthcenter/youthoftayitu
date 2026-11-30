@@ -11,7 +11,7 @@
 ## Supabase components
 - Tables: `library_categories`, `library_books`, `library_reading_sessions`, `library_bookmarks`, `library_download_events`.
 - Storage: private `library-files` bucket for PDF/EPUB; public `library-covers` bucket for cover images.
-- Edge Function: `library-file` (JWT required). It validates the reader, checks publication/download permissions and creates a short-lived signed URL using the service role key server-side.
+- Edge Function: `library-file` (JWT required). It validates the reader, checks publication/download permissions and creates a one-hour signed URL using the service role key server-side.
 - RPCs: `library_start_reading_session`, `library_heartbeat_reading_session`, `library_finish_reading_session`, `library_admin_reader_report`.
 
 ## Required Auth configuration before launch
