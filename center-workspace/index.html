@@ -403,6 +403,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div class="dash-side-label">Connections</div>
 <button class="dash-nav owner-only" type="button" data-page="facebook" hidden><span class="nav-icon">f</span> Facebook connection</button>
 <button class="dash-nav owner-only" type="button" data-page="canva" hidden><span class="nav-icon">✦</span> Canva connection</button>
+<button class="dash-nav owner-only" type="button" data-page="campaigns" hidden><span class="nav-icon">◎</span> Campaign studio</button>
 <a class="dash-nav" href="https://youthoftayitu.vercel.app/" target="_blank" rel="noopener"><span class="nav-icon">↗</span> View live website</a>
 <div class="dash-side-note">Your workspace for publishing stories, managing programs and keeping the community informed.</div>
 </aside><button type="button" class="mobile-nav-backdrop" id="mobileNavBackdrop" aria-label="Close navigation menu" tabindex="-1"></button>
@@ -486,6 +487,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <div id="facebookFeedGrid"></div>
 </div>
 
+</section>
+<section class="page-view owner-only" id="page-campaigns" hidden>
+<div class="page-heading"><div><h1>Campaign studio</h1><p>Track the complete Canva → ChatGPT approval → Metricool workflow. Publishing remains blocked until approval.</p></div></div>
+<div class="panel">
+ <h2>Create a campaign brief</h2>
+ <p class="muted">Create a tracking record first. Develop the copy and editable Canva design with ChatGPT and Canva, then attach the links here.</p>
+ <form id="campaignForm" class="form-grid">
+  <label>Campaign / post name<input id="campaignName" required maxlength="140" placeholder="e.g. Alcohol awareness — Post 02"></label>
+  <label>Objective<input id="campaignObjective" maxlength="500" placeholder="What should this post help the audience understand or do?"></label>
+  <label>Primary audience<input id="campaignAudience" maxlength="250" placeholder="Youth and wider community"></label><label style="grid-column:1/-1">Draft caption<textarea id="campaignCaption" rows="4" placeholder="Paste the proposed social media caption here…"></textarea></label><label style="grid-column:1/-1">Hashtags<input id="campaignHashtags" placeholder="#YouthOfTayitu #HealthyYouth"></label>
+  <label>Language<select id="campaignLanguage"><option value="am">Amharic</option><option value="en">English</option><option value="both">Amharic + English</option></select></label>
+  <label>Platform<select id="campaignPlatform"><option value="facebook">Facebook Page</option></select></label>
+  <div class="form-actions"><button type="submit">Create campaign record</button></div>
+ </form>
+</div>
+<div class="panel">
+ <div class="page-heading" style="margin-bottom:12px"><div><h2>Campaign workflow</h2><p class="muted">Only owner accounts can manage campaign records and approval status.</p></div><button type="button" class="secondary" id="refreshCampaigns">Refresh</button></div>
+ <div id="campaignStatus" class="muted" role="status" aria-live="polite">Loading campaigns…</div>
+ <div id="campaignList" class="campaign-list"></div>
+</div>
 </section>
 <section class="page-view owner-only" id="page-canva" hidden>
 <div class="page-heading"><div><h1>Canva connection</h1><p>Authorize the Youth of Tayitu Canva account for the automated content workflow.</p></div></div>
@@ -935,12 +956,12 @@ $('logout').onclick=async()=>{await logActivity('Signed out','session',currentUs
 
 let allPosts=[];
 function showPage(page){
- if(['content','photos','activity','facebook','canva'].includes(page)&&!isSuperAdmin())page='overview';
+ if(['content','photos','activity','facebook','canva','campaigns'].includes(page)&&!isSuperAdmin())page='overview';
  document.querySelectorAll('.page-view').forEach(el=>el.hidden=el.id!=='page-'+page);
  document.querySelectorAll('.dash-nav[data-page]').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
  window.scrollTo({top:0,behavior:'smooth'});
  if(page==='posts')renderPosts();
- if(page==='activity'&&isSuperAdmin())loadActivityLogs();
+ if(page==='activity'&&isSuperAdmin())loadActivityLogs();\n if(page==='campaigns'&&isSuperAdmin())loadCampaigns();
  if(page==='canva'&&isSuperAdmin())handleCanvaCallbackResult();
   if(page==='profile')loadAdminProfile();
   if(page==='youth-links')loadYouthLinks();
@@ -1214,4 +1235,45 @@ const images=currentImages.concat(uploaded),payload={title,slug:id?undefined:slu
 if(status==='scheduled'){const v=$('scheduledAt').value;if(!v||new Date(v)<=new Date()){message('Choose a future date and time for the scheduled post.');return}payload.published_at=new Date(v).toISOString()}else if(status==='draft'){payload.published_at=null}else{payload.published_at=new Date().toISOString()}if(status==='scheduled'){const v=$('scheduledAt').value;if(!v||new Date(v)<=new Date()){message('Choose a future date and time for the scheduled post.');return}payload.published_at=new Date(v).toISOString()}else if(status==='draft'){payload.published_at=null}else{payload.published_at=new Date().toISOString()}const result=id?await client.from('posts').update(payload).eq('id',id):await client.from('posts').insert(payload);if(result.error){message(result.error.message);return}await logActivity(id?'Updated post':'Created post','post',title,{status,category:$('category').value});message('Post saved successfully.');clearForm();await loadPosts();showPage('posts')});
 async function deletePost(id){if(!confirm('Delete this post? This cannot be undone.'))return;const {error}=await client.from('posts').delete().eq('id',id);if(!error){const deleted=allPosts.find(p=>p.id===id);await logActivity('Deleted post','post',deleted?.title||String(id))}message(error?error.message:'Post deleted.');await loadPosts()}
 refresh();
-</script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script><script src="/admin/enhancements.js" defer></script></body></html>
+</script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script><script src="/admin/enhancements.js" defer>
+const campaignStages=[
+ ['brief','Brief created'],['content_ready','Copy ready'],['design_ready','Canva design ready'],['awaiting_chatgpt_approval','Awaiting ChatGPT approval'],['approved','Approved in ChatGPT'],['metricool_draft','Metricool draft saved'],['scheduled','Scheduled'],['published','Published'],['paused','Paused']
+];
+function campaignStageLabel(v){return campaignStages.find(x=>x[0]===v)?.[1]||v}
+function campaignEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadCampaigns(){
+ const status=$('campaignStatus'),list=$('campaignList');if(!status||!list)return;
+ status.textContent='Loading campaigns…';
+ const {data,error}=await client.from('campaign_workflows').select('*').order('created_at',{ascending:false}).limit(100);
+ if(error){status.textContent='Could not load campaigns: '+error.message;return}
+ status.textContent=data.length?data.length+' campaign record(s).':'No campaigns yet. Create the first campaign brief above.';
+ list.innerHTML=data.map(c=>'<article class="panel campaign-card" data-campaign="'+campaignEscape(c.id)+'"><div class="campaign-card-head"><div><h3>'+campaignEscape(c.name)+'</h3><p class="muted">'+campaignEscape(c.objective||'No objective entered')+'</p></div><span class="chart-live-tag">'+campaignEscape(campaignStageLabel(c.status))+'</span></div><div class="campaign-meta"><span>Audience: '+campaignEscape(c.audience||'Not set')+'</span><span>Language: '+campaignEscape(c.language||'am')+'</span><span>Platform: Facebook</span></div><div class="campaign-links">'+(c.canva_design_url?'<a href="'+campaignEscape(c.canva_design_url)+'" target="_blank" rel="noopener">Open Canva design ↗</a>':'<span class="muted">Canva design not linked</span>')+' '+(c.metricool_url?'<a href="'+campaignEscape(c.metricool_url)+'" target="_blank" rel="noopener">Open Metricool draft ↗</a>':'')+'</div><div class="campaign-actions"><select class="campaign-stage" aria-label="Campaign stage">'+campaignStages.map(st=>'<option value="'+st[0]+'" '+(c.status===st[0]?'selected':'')+'>'+st[1]+'</option>').join('')+'</select><input class="campaign-design-url" type="url" placeholder="Canva design URL" value="'+campaignEscape(c.canva_design_url||'')+'"><input class="campaign-design-id" type="text" placeholder="Canva design ID" value="'+campaignEscape(c.canva_design_id||'')+'"><input class="campaign-metricool-url" type="url" placeholder="Metricool draft URL" value="'+campaignEscape(c.metricool_url||'')+'"><button type="button" class="secondary campaign-save">Save updates</button><button type="button" class="secondary campaign-copy">Copy approval packet</button></div></article>').join('');
+ list.querySelectorAll('.campaign-card').forEach(card=>{
+  const id=card.dataset.campaign;
+  card.querySelector('.campaign-save').addEventListener('click',async()=>{
+   const stage=card.querySelector('.campaign-stage').value;
+   if(stage==='approved'&&!confirm('Only select Approved in ChatGPT after the user has explicitly approved the exact copy and design in the ChatGPT conversation. Continue?'))return;
+   const patch={status:stage,canva_design_url:card.querySelector('.campaign-design-url').value.trim()||null,canva_design_id:card.querySelector('.campaign-design-id').value.trim()||null,metricool_url:card.querySelector('.campaign-metricool-url').value.trim()||null,updated_at:new Date().toISOString()};
+   if(stage==='approved')patch.chatgpt_approved_at=new Date().toISOString();
+   const {error}=await client.from('campaign_workflows').update(patch).eq('id',id);
+   if(error){message('Could not save campaign: '+error.message);return}
+   await logActivity('Updated campaign workflow','campaign',card.querySelector('h3').textContent,{status:stage});
+   message('Campaign updated.');loadCampaigns();
+  });
+  card.querySelector('.campaign-copy').addEventListener('click',()=>{
+   const packet='Youth of Tayitu campaign approval packet\nCampaign: '+card.querySelector('h3').textContent+'\nCanva design: '+(card.querySelector('.campaign-design-url').value||'Not linked')+'\nStage: '+card.querySelector('.campaign-stage').selectedOptions[0].text+'\n\nPlease review the exact caption and design in ChatGPT before marking approved.';
+   navigator.clipboard?.writeText(packet).then(()=>message('Approval packet copied.')).catch(()=>message('Clipboard unavailable. Select and copy the campaign details manually.'));
+  });
+ });
+}
+$('campaignForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();if(!isSuperAdmin()){message('Only the website owner can create campaigns.');return}
+ const row={name:$('campaignName').value.trim(),objective:$('campaignObjective').value.trim(),audience:$('campaignAudience').value.trim(),language:$('campaignLanguage').value,platform:$('campaignPlatform').value,status:'brief',content:{caption:$('campaignCaption').value.trim(),hashtags:$('campaignHashtags').value.trim()},created_by:currentUser.id};
+ const {error}=await client.from('campaign_workflows').insert(row);
+ if(error){message('Could not create campaign: '+error.message);return}
+ await logActivity('Created campaign workflow','campaign',row.name);
+ e.target.reset();message('Campaign brief created.');loadCampaigns();
+});
+$('refreshCampaigns')?.addEventListener('click',loadCampaigns);
+
+</script></body></html>
