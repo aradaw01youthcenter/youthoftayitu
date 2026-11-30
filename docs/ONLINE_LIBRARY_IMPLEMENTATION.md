@@ -24,7 +24,7 @@
 
 ## Security notes
 - All library tables use RLS and explicit least-privilege table grants. Visitors who have not started a guest session can list published books/categories but cannot query reading sessions, bookmarks or download events. Anonymous Auth guest readers receive an authenticated, per-reader ID; they can access only their own sessions and bookmarks. Only trusted site administrators can manage books/categories or see reader reports.
-- Private book objects have no public SELECT policy. The Edge Function signs a 90-second URL after checking the user and book permissions.
+- Private book objects have no public SELECT policy. The Edge Function signs a one-hour URL after checking the user and book permissions.
 - Active reading time is estimated from reader-visible, recent activity heartbeats (20-second client interval, maximum 35 seconds credited per heartbeat). It is more meaningful than tab-open duration, but it is not DRM and cannot prove that a person is continuously reading.
 - Download controls govern the official download action. Once a user can read a file in a browser, determined users may still save or capture its contents; no web reader can fully prevent copying.
 - Upload only material the organization owns or is authorized to distribute.
