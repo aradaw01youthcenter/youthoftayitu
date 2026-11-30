@@ -239,7 +239,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 #facebookFeedGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin-top:18px}.facebook-feed-card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 5px 18px #13243b0a;min-width:0}.facebook-feed-images{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;background:#eef2f7}.facebook-feed-images img{display:block;width:100%;height:150px;object-fit:cover}.facebook-feed-images img:only-child{grid-column:1/-1;height:210px}.facebook-feed-body{padding:16px}.facebook-feed-date{font-size:12px;color:var(--muted);margin-bottom:9px}.facebook-feed-message{white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;min-height:2em}.facebook-feed-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}.facebook-feed-actions a{color:#1769c2;font-weight:750;text-decoration:none}.facebook-feed-actions button{margin:0}.facebook-imported{color:#16804a;font-weight:750;font-size:13px}.facebook-feed-empty{padding:24px;border:1px dashed #cbd5e1;border-radius:14px;color:var(--muted);text-align:center}
-@media(max-width:600px){#facebookFeedGrid{grid-template-columns:1fr}.facebook-feed-images img{height:145px}.facebook-feed-images img:only-child{height:210px}}
+@media(max-width:1050px){#page-facebook #facebookFeedGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:760px){#page-facebook #facebookFeedGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){#page-facebook #facebookFeedGrid{grid-template-columns:1fr}#facebookFeedGrid{grid-template-columns:1fr}.facebook-feed-images img{height:145px}.facebook-feed-images img:only-child{height:210px}}
 
 #youthLinksList .post{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .profile-layout{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;align-items:start}
@@ -521,7 +521,7 @@ a{color:#16845B}
 #page-facebook>.panel{padding:clamp(20px,3vw,30px)}
 #page-facebook #facebookFeedPanel{margin-top:20px}
 #page-facebook #facebookFeedPanel .page-heading{border:0;padding:0}
-#page-facebook #facebookFeedGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+#page-facebook #facebookFeedGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}#facebookFeedPagination{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:20px}#facebookFeedPagination .facebook-pagination-summary{font-size:12px;color:var(--muted)}#facebookFeedPagination .facebook-pagination-controls{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap}#facebookFeedPagination button{margin:0;min-width:40px}#facebookFeedPagination .facebook-page-active{background:var(--navy);color:#fff;box-shadow:0 0 0 2px #efbf4540}#facebookFeedPagination button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
 #page-campaigns>.panel{padding:clamp(20px,3vw,30px)}
 #campaignForm{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
 #campaignForm>label{display:block;margin-top:14px}
@@ -699,6 +699,7 @@ a{color:#16845B}
  
  <div id="facebookFeedStatus" class="muted" role="status" aria-live="polite">Open this section to load the latest posts.</div>
  <div id="facebookFeedGrid"></div>
+  <nav id="facebookFeedPagination" aria-label="Facebook posts pagination"></nav>
 </div>
 
 </section>
@@ -1123,48 +1124,64 @@ async function facebookAdminAction(action,extra={}){
  if(!response.ok)throw new Error(result.error||'The Facebook request could not be completed.');
  return result;
 }
+let facebookFeedPosts=[];
+let facebookFeedPage=1;
+const facebookFeedPageSize=8;
+function renderFacebookFeedPage(){
+ const grid=$('facebookFeedGrid'),status=$('facebookFeedStatus'),pagination=$('facebookFeedPagination');
+ if(!grid||!pagination)return;
+ const pageCount=Math.max(1,Math.ceil(facebookFeedPosts.length/facebookFeedPageSize));
+ facebookFeedPage=Math.min(Math.max(1,facebookFeedPage),pageCount);
+ const start=(facebookFeedPage-1)*facebookFeedPageSize;
+ const visible=facebookFeedPosts.slice(start,start+facebookFeedPageSize);
+ grid.innerHTML=visible.map(post=>{
+  const images=Array.isArray(post.image_urls)?post.image_urls:[];
+  const imageHtml=images.length?'<div class="facebook-feed-images">'+images.slice(0,4).map(url=>'<img src="'+escapeHtml(url)+'" alt="Facebook post photo" loading="lazy" decoding="async" fetchpriority="low">').join('')+'</div>':'';
+  const messageText=escapeHtml(post.message||'Facebook post');
+  const date=post.created_time?new Date(post.created_time).toLocaleString():'';
+  const link=typeof post.permalink_url==='string'&&/^https:\/\//i.test(post.permalink_url)?'<a href="'+escapeHtml(post.permalink_url)+'" target="_blank" rel="noopener noreferrer">View original ↗</a>':'';
+  const importControl=post.imported?'<span class="facebook-imported">Imported ✓</span>':'<button type="button" data-fb-import="'+escapeHtml(post.id)+'">Publish to website blog</button>';
+  return '<article class="facebook-feed-card">'+imageHtml+'<div class="facebook-feed-body"><div class="facebook-feed-date">'+escapeHtml(date)+(images.length>1?' · '+images.length+' photos':'')+'</div><div class="facebook-feed-message">'+messageText+'</div><div class="facebook-feed-actions">'+link+importControl+'</div></div></article>';
+ }).join('');
+ pagination.innerHTML=facebookFeedPosts.length>facebookFeedPageSize?'<div class="facebook-pagination-summary">Showing '+(start+1)+'–'+Math.min(start+facebookFeedPageSize,facebookFeedPosts.length)+' of '+facebookFeedPosts.length+' Facebook posts</div><div class="facebook-pagination-controls"><button type="button" class="secondary" data-fb-page="prev" '+(facebookFeedPage===1?'disabled':'')+'>← Previous</button>'+Array.from({length:pageCount},(_,i)=>'<button type="button" class="'+(facebookFeedPage===i+1?'facebook-page-active':'secondary')+'" data-fb-page="'+(i+1)+'" aria-current="'+(facebookFeedPage===i+1?'page':'false')+'">'+(i+1)+'</button>').join('')+'<button type="button" class="secondary" data-fb-page="next" '+(facebookFeedPage===pageCount?'disabled':'')+'>Next →</button></div>':'';
+ pagination.querySelectorAll('[data-fb-page]').forEach(button=>button.addEventListener('click',()=>{
+  const target=button.dataset.fbPage;
+  facebookFeedPage=target==='prev'?facebookFeedPage-1:target==='next'?facebookFeedPage+1:Number(target);
+  renderFacebookFeedPage();
+ }));
+ grid.querySelectorAll('[data-fb-import]').forEach(button=>button.addEventListener('click',async()=>{
+  const postId=button.dataset.fbImport;
+  button.disabled=true;button.textContent='Importing…';status.textContent='Copying the Facebook post and its photos into your website…';
+  try{
+   const imported=await facebookAdminAction('import',{post_id:postId});
+   if(imported.already_imported){button.outerHTML='<span class="facebook-imported">Imported ✓</span>';status.textContent='This Facebook post was already imported.';return}
+   const selected=facebookFeedPosts.find(x=>x.id===postId);if(selected)selected.imported=true;
+   renderFacebookFeedPage();await loadPosts();
+   await logActivity('Imported Facebook post','post',imported.post?.title||postId,{facebook_post_id:postId,category:'Social Media Content'});
+   const warningText=imported.warnings?.length?' Some photos could not be copied: '+imported.warnings.join('; '):'';
+   status.textContent='Published to the website blog under Social Media Content with '+(imported.image_count||0)+' photo(s). It is now visible in the public blog.'+warningText;
+  }catch(error){button.disabled=false;button.textContent='Try import again';status.textContent=error.message||'Could not import this Facebook post.'}
+ }));
+}
 async function loadFacebookFeed(){
- const status=$('facebookFeedStatus'),grid=$('facebookFeedGrid');
+ const status=$('facebookFeedStatus'),grid=$('facebookFeedGrid'),pagination=$('facebookFeedPagination');
  if(!isSuperAdmin()||!status||!grid)return;
- status.textContent='Loading recent Facebook posts…';grid.innerHTML='';
+ status.textContent='Loading recent Facebook posts…';grid.innerHTML='';if(pagination)pagination.innerHTML='';
  try{
   const result=await facebookAdminAction('feed');
-  if(!result.posts?.length){status.textContent='Your Page is connected, but Facebook has not returned any recent posts.';grid.innerHTML='<div class="facebook-feed-empty">No recent posts were returned by Facebook.</div>';return}
+  if(!result.posts?.length){facebookFeedPosts=[];status.textContent='Your Page is connected, but Facebook has not returned any recent posts.';grid.innerHTML='<div class="facebook-feed-empty">No recent posts were returned by Facebook.</div>';return}
   let autoPublished=0;const autoFailures=[];
   for(const post of result.posts.filter(item=>!item.imported)){
    try{
     const imported=await facebookAdminAction('import',{post_id:post.id});
     post.imported=true;
-    if(!imported.already_imported){
-     autoPublished++;
-     await logActivity('Auto-published Facebook post','post',imported.post?.title||post.id,{facebook_post_id:post.id,category:'Social Media Content'});
-    }
+    if(!imported.already_imported){autoPublished++;await logActivity('Auto-published Facebook post','post',imported.post?.title||post.id,{facebook_post_id:post.id,category:'Social Media Content'})}
    }catch(error){autoFailures.push((post.message||post.id).slice(0,70)+': '+(error.message||'Import failed'))}
   }
   if(autoPublished)await loadPosts();
+  facebookFeedPosts=result.posts;facebookFeedPage=1;
   status.textContent='Showing '+result.posts.length+' recent posts from '+result.page_name+'. Automatically published '+autoPublished+' new post(s) to Social Media Content.'+(autoFailures.length?' '+autoFailures.length+' post(s) could not be imported; use the button below to retry.':'');
-  grid.innerHTML=result.posts.map(post=>{
-   const images=Array.isArray(post.image_urls)?post.image_urls:[];
-   const imageHtml=images.length?'<div class="facebook-feed-images">'+images.slice(0,4).map(url=>'<img src="'+escapeHtml(url)+'" alt="Facebook post photo" loading="lazy" decoding="async" fetchpriority="low">').join('')+'</div>':'';
-   const messageText=escapeHtml(post.message||'Facebook post');
-   const date=post.created_time?new Date(post.created_time).toLocaleString():'';
-   const link=typeof post.permalink_url==='string'&&/^https:\/\//i.test(post.permalink_url)?'<a href="'+escapeHtml(post.permalink_url)+'" target="_blank" rel="noopener noreferrer">View original ↗</a>':'';
-   const importControl=post.imported?'<span class="facebook-imported">Imported ✓</span>':'<button type="button" data-fb-import="'+escapeHtml(post.id)+'">Publish to website blog</button>';
-   return '<article class="facebook-feed-card">'+imageHtml+'<div class="facebook-feed-body"><div class="facebook-feed-date">'+escapeHtml(date)+(images.length>1?' · '+images.length+' photos':'')+'</div><div class="facebook-feed-message">'+messageText+'</div><div class="facebook-feed-actions">'+link+importControl+'</div></div></article>';
-  }).join('');
-  grid.querySelectorAll('[data-fb-import]').forEach(button=>button.addEventListener('click',async()=>{
-   const postId=button.dataset.fbImport;
-   button.disabled=true;button.textContent='Importing…';status.textContent='Copying the Facebook post and its photos into your website…';
-   try{
-    const imported=await facebookAdminAction('import',{post_id:postId});
-    if(imported.already_imported){button.outerHTML='<span class="facebook-imported">Imported ✓</span>';status.textContent='This Facebook post was already imported.';return}
-    button.outerHTML='<span class="facebook-imported">Imported ✓</span>';
-    await loadPosts();
-    await logActivity('Imported Facebook post','post',imported.post?.title||postId,{facebook_post_id:postId,category:'Social Media Content'});
-    const warningText=imported.warnings?.length?' Some photos could not be copied: '+imported.warnings.join('; '):'';
-    status.textContent='Published to the website blog under Social Media Content with '+(imported.image_count||0)+' photo(s). It is now visible in the public blog.'+warningText;
-   }catch(error){button.disabled=false;button.textContent='Try import again';status.textContent=error.message||'Could not import this Facebook post.'}
-  }));
+  renderFacebookFeedPage();
  }catch(error){status.textContent=error.message||'Could not load Facebook feed.';grid.innerHTML='<div class="facebook-feed-empty">The feed could not be loaded. Check the message above.</div>'}
 }
 $('refreshFacebookFeed')?.addEventListener('click',loadFacebookFeed);
