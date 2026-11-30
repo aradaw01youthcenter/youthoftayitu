@@ -80,6 +80,32 @@
     });
   };
 
+  // Homepage photo groups: independent collapse controls plus page-wide actions.
+  function setupPhotoGroupControls(){
+    const page=$('page-photos'),manager=$('visualManager');if(!page||!manager||manager.dataset.collapseReady)return;
+    manager.dataset.collapseReady='true';
+    const toolbar=document.createElement('div');toolbar.className='photo-group-toolbar';
+    toolbar.innerHTML='<div><strong>Section visibility</strong><span>Open only the image groups you are working on.</span></div><div class="photo-group-actions"><button type="button" class="secondary" id="photosExpandAll">Expand all</button><button type="button" class="secondary" id="photosCollapseAll">Collapse all</button></div>';
+    manager.insertBefore(toolbar,manager.querySelector('h2'));
+    const groups=Array.from(manager.querySelectorAll(':scope > .content-group'));
+    groups.forEach((group,index)=>{
+      const head=group.querySelector('.content-group-head');if(!head)return;
+      const body=document.createElement('div');body.className='content-group-body';
+      while(head.nextSibling)body.appendChild(head.nextSibling);
+      group.appendChild(body);
+      const toggle=document.createElement('button');toggle.type='button';toggle.className='photo-group-toggle secondary';toggle.textContent='Collapse';toggle.setAttribute('aria-expanded','true');
+      toggle.addEventListener('click',()=>setPhotoGroup(group,body,toggle,body.hidden));
+      head.appendChild(toggle);
+      group.dataset.photoGroup=String(index);
+    });
+    function setPhotoGroup(group,body,toggle,expanded){
+      body.hidden=!expanded;toggle.textContent=expanded?'Collapse':'Expand';toggle.setAttribute('aria-expanded',String(expanded));group.classList.toggle('is-collapsed',!expanded);
+    }
+    $('photosExpandAll').onclick=()=>groups.forEach(g=>{const b=g.querySelector('.content-group-body'),t=g.querySelector('.photo-group-toggle');setPhotoGroup(g,b,t,true)});
+    $('photosCollapseAll').onclick=()=>groups.forEach(g=>{const b=g.querySelector('.content-group-body'),t=g.querySelector('.photo-group-toggle');setPhotoGroup(g,b,t,false)});
+  }
+  setupPhotoGroupControls();
+
   // Media library. Prevent deleting any asset referenced by a post or homepage settings.
   async function loadMedia(){
     $('mediaStatus').textContent='Loading media library…';const files=[];
@@ -89,12 +115,21 @@
       if(error)throw error;
       for(const item of data||[]){const path=prefix?prefix+'/'+item.name:item.name;if(item.id===null)await walk(path,depth+1);else files.push({path,name:item.name})}
     }
-    try{await walk();window.ytMediaFiles=files;renderMedia();$('mediaStatus').textContent=files.length+' image file(s) available.'}
+    try{await walk();window.ytMediaFiles=files;mediaPage=1;renderMedia();$('mediaStatus').textContent=files.length+' image file(s) available.'}
     catch(e){$('mediaStatus').textContent='Could not load media: '+e.message}
   }
+  let mediaPage=1;
+  const mediaPageSize=16;
   function renderMedia(){
     const q=($('mediaSearch').value||'').toLowerCase(),files=(window.ytMediaFiles||[]).filter(x=>x.path.toLowerCase().includes(q));
-    $('mediaGrid').innerHTML=files.map(f=>{const url=client.storage.from('post-images').getPublicUrl(f.path).data.publicUrl;return '<article class="media-item"><img loading="lazy" src="'+h(url)+'" alt="'+h(f.name)+'"><div class="media-meta">'+h(f.path)+'</div><button type="button" class="danger" data-media-delete="'+h(f.path)+'">Delete image</button></article>'}).join('')||'<div class="empty-state">No images found.</div>';
+    const pageCount=Math.max(1,Math.ceil(files.length/mediaPageSize));
+    mediaPage=Math.min(Math.max(1,mediaPage),pageCount);
+    const visible=files.slice((mediaPage-1)*mediaPageSize,mediaPage*mediaPageSize);
+    $('mediaGrid').innerHTML=visible.map(f=>{const url=client.storage.from('post-images').getPublicUrl(f.path).data.publicUrl;return '<article class="media-item"><img loading="lazy" src="'+h(url)+'" alt="'+h(f.name)+'"><div class="media-meta">'+h(f.path)+'</div><button type="button" class="danger" data-media-delete="'+h(f.path)+'">Delete image</button></article>'}).join('')||'<div class="empty-state">No images found.</div>';
+    let pager=$('mediaPagination');
+    if(!pager){pager=document.createElement('nav');pager.id='mediaPagination';pager.className='media-pagination';pager.setAttribute('aria-label','Media library pages');$('mediaGrid').after(pager)}
+    pager.innerHTML=files.length?'<span class="media-page-summary">Showing '+((mediaPage-1)*mediaPageSize+1)+'–'+Math.min(mediaPage*mediaPageSize,files.length)+' of '+files.length+' images</span><div class="media-page-controls"><button type="button" class="secondary" data-media-page="prev" '+(mediaPage===1?'disabled':'')+'>← Previous</button>'+Array.from({length:pageCount},(_,i)=>'<button type="button" data-media-page="'+(i+1)+'" class="'+(mediaPage===i+1?'active':'secondary')+'" aria-current="'+(mediaPage===i+1?'page':'false')+'">'+(i+1)+'</button>').join('')+'<button type="button" class="secondary" data-media-page="next" '+(mediaPage===pageCount?'disabled':'')+'>Next →</button></div>':'';
+    pager.querySelectorAll('[data-media-page]').forEach(btn=>btn.onclick=()=>{const target=btn.dataset.mediaPage;mediaPage=target==='prev'?mediaPage-1:target==='next'?mediaPage+1:Number(target);renderMedia();$('page-media').scrollIntoView({behavior:'smooth',block:'start'})});
     $('mediaGrid').querySelectorAll('[data-media-delete]').forEach(btn=>btn.onclick=async()=>{
       const path=btn.dataset.mediaDelete,url=client.storage.from('post-images').getPublicUrl(path).data.publicUrl;
       const [posts,site]=await Promise.all([client.from('posts').select('images,cover_image'),client.from('site_content').select('content').eq('section_key','homepage').maybeSingle()]);
@@ -106,7 +141,7 @@
       await saveLog('Deleted media file','media',path);message('Image deleted.');await loadMedia();
     });
   }
-  $('mediaSearch')?.addEventListener('input',renderMedia);
+  $('mediaSearch')?.addEventListener('input',()=>{mediaPage=1;renderMedia()});
   $('refreshMedia')?.addEventListener('click',loadMedia);
   $('mediaUpload')?.addEventListener('change',async e=>{
     const files=Array.from(e.target.files||[]);if(!files.length)return;
