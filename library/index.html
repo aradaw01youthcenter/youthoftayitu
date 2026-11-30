@@ -34,7 +34,7 @@ footer{background:#10243A;color:#c0cddd;padding:26px 24px;font-size:12px;text-al
 <form class="auth-form" id="phoneForm" hidden><input class="field" id="phoneInput" type="tel" placeholder="+2519XXXXXXXX" autocomplete="tel"><input class="field" id="otpInput" inputmode="numeric" placeholder="6-digit verification code" hidden><button class="btn btn-primary" type="button" id="sendOtp">Send verification code</button><button class="btn btn-soft" type="button" id="verifyOtp" hidden>Verify and sign in</button></form>
 <div class="auth-status" id="authStatus" role="status"></div></div>
 <div class="side-card" id="readerSummary"><h3>Your reading space</h3><p>Sign in to see your saved books, recent reading and progress across sessions.</p></div>
-<div class="side-card"><h3>About this library</h3><p>A learning resource for young people and the wider community. Books are provided for educational use. Download availability is set separately for each title.</p></div>
+<div class="side-card"><h3>About this library</h3><p>A learning resource for young people and the wider community. Books are provided for educational use. Download availability is set separately for each title.</p><p style="margin-top:10px"><strong>Reading privacy:</strong> Your reading sessions, progress and downloads are recorded to help the center understand how resources are used. Individual reports are restricted to authorized administrators.</p></div>
 </aside></div>
 </main>
 <div class="reader" id="readerModal" role="dialog" aria-modal="true" aria-label="Book reader"><div class="reader-head"><h2 id="readerTitle">Reading</h2><div class="reader-tools"><button class="btn btn-outline" id="bookmarkBook">☆ Save</button><button class="btn btn-outline" id="downloadBook">↓ Download</button><button class="btn btn-primary" id="closeReader">Close ×</button></div></div><div class="reader-stage" id="readerStage"><div class="empty">Preparing your book…</div></div><div class="reader-bottom" id="readerBottom"></div></div>
@@ -189,7 +189,7 @@ $("verifyOtp").onclick=async()=>{const phone=$("phoneInput").value.trim(),token=
 $("searchBooks").addEventListener("input",renderBooks);$("categoryFilter").addEventListener("change",renderBooks);$("languageFilter").addEventListener("change",renderBooks);
 $("clearFilters").onclick=()=>{$("searchBooks").value="";$("categoryFilter").value="";$("languageFilter").value="";renderBooks()};
 client.auth.getSession().then(async({data})=>{user=data.session?.user||null;if(user)await loadReaderData();});
-client.auth.onAuthStateChange(async(_event,session)=>{user=session?.user||null;if(user)await loadReaderData()});
+
 $("year").textContent=new Date().getFullYear();loadCatalog();
 })();
 </script>
