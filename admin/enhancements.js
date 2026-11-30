@@ -164,8 +164,10 @@
     try{
       for(const file of files){
         if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)||file.size>10*1024*1024)throw new Error('Use JPG, PNG, WebP or GIF images up to 10 MB each.');
-        const path='library/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'-');
-        const {error}=await client.storage.from('post-images').upload(path,file,{upsert:false,contentType:file.type});if(error)throw error;
+        const optimized=await optimizeImageFile(file,1600,0.80);
+        const ext=optimized.type==='image/webp'?'webp':(optimized.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+        const path='library/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+        const {error}=await client.storage.from('post-images').upload(path,optimized,{upsert:false,contentType:optimized.type,cacheControl:'31536000'});if(error)throw error;
         await saveLog('Uploaded media file','media',path);
       }
       e.target.value='';message(files.length+' image(s) uploaded.');await loadMedia();
@@ -251,7 +253,7 @@
   const baseLoadPosts=loadPosts;
   loadPosts=async function(){await baseLoadPosts();if(isOwner())await loadVisitors()};
   const baseShowPage=showPage;
-  showPage=function(page){if((page==='activity'||page==='backups')&&!isOwner()){message('This section is available only to the super admin.');return}baseShowPage(page);if(page==='media')loadMedia();if(page==='backups'&&isOwner())$('backupStatus').textContent=''};
+  showPage=function(page){if((page==='activity'||page==='backups'||page==='storage')&&!isOwner()){message('This section is available only to the super admin.');return}baseShowPage(page);if(page==='media')loadMedia();if(page==='storage'&&isOwner())loadStorageOverview();if(page==='backups'&&isOwner())$('backupStatus').textContent=''};
   // Attach scheduling field behavior; save handler is extended by the inline form patch.
   $('status')?.addEventListener('change',()=>{const scheduled=$('status').value==='scheduled';$('scheduleField').classList.toggle('hidden',!scheduled);$('scheduledAt').required=scheduled});
   $('reset')?.addEventListener('click',()=>{$('scheduleField').classList.add('hidden');$('scheduledAt').required=false});
@@ -260,4 +262,65 @@
   // Re-run enhanced data loading after the deferred script attaches, including returning sessions.
   if(currentUser)loadPosts();else client.auth.getSession().then(({data})=>{if(data?.session?.user){currentUser=data.session.user;loadPosts()}});
   if(currentUser)loadPosts();else client.auth.getSession().then(({data})=>{if(data?.session?.user){currentUser=data.session.user;loadPosts()}});
+
+  // Storage overview: read-only inventory across the four configured buckets.
+  const storageBuckets=[
+    {name:'post-images',label:'Website images',access:'Public',description:'Post photos, homepage imagery and reusable media.'},
+    {name:'library-covers',label:'Library covers',access:'Public',description:'Optimized book cover thumbnails.'},
+    {name:'library-files',label:'Library books',access:'Private',description:'Private PDF and EPUB files served through signed access.'},
+    {name:'social-media-staging',label:'Social media staging',access:'Private',description:'Temporary campaign assets before publishing.'}
+  ];
+  const formatBytes=bytes=>{
+    if(!Number.isFinite(bytes)||bytes<=0)return '0 B';
+    const units=['B','KB','MB','GB','TB'],i=Math.min(Math.floor(Math.log(bytes)/Math.log(1024)),units.length-1);
+    return (bytes/Math.pow(1024,i)).toFixed(i===0?0:2)+' '+units[i];
+  };
+  async function scanStorageBucket(bucket){
+    const files=[];
+    async function walk(prefix='',depth=0){
+      if(depth>8)throw new Error('Folder nesting limit reached in '+bucket.name+'.');
+      let offset=0;
+      while(true){
+        const {data,error}=await client.storage.from(bucket.name).list(prefix,{limit:100,offset,sortBy:{column:'name',order:'asc'}});
+        if(error)throw error;
+        const items=data||[];
+        for(const item of items){
+          const path=prefix?prefix+'/'+item.name:item.name;
+          if(item.id===null)await walk(path,depth+1);
+          else files.push({path,name:item.name,size:Number(item.metadata?.size)||0,updated:item.updated_at||item.created_at||null});
+        }
+        if(items.length<100)break;
+        offset+=items.length;
+      }
+    }
+    await walk();
+    return {bucket:bucket.name,label:bucket.label,access:bucket.access,description:bucket.description,files:files.length,bytes:files.reduce((sum,f)=>sum+f.size,0),items:files};
+  }
+  function renderStorageOverview(reports){
+    const totalFiles=reports.reduce((n,b)=>n+b.files,0),totalBytes=reports.reduce((n,b)=>n+b.bytes,0);
+    $('storageOverviewStats').innerHTML='<div class="storage-stat"><span>Total stored files</span><strong>'+totalFiles.toLocaleString()+'</strong></div><div class="storage-stat"><span>Total storage used</span><strong>'+formatBytes(totalBytes)+'</strong></div><div class="storage-stat"><span>Storage buckets</span><strong>'+reports.length+'</strong></div>';
+    const largest=reports.flatMap(b=>b.items.map(f=>({...f,bucket:b.label,bucketId:b.bucket}))).sort((a,b)=>b.size-a.size).slice(0,15);
+    $('storageBucketGrid').innerHTML=reports.map(b=>{
+      const pct=totalBytes?Math.max(0.5,b.bytes/totalBytes*100):0;
+      return '<article class="storage-bucket-card"><div class="storage-bucket-card-head"><h3>'+h(b.label)+'</h3><span class="storage-access-pill '+(b.access==='Private'?'private':'')+'">'+h(b.access)+'</span></div><p class="muted">'+h(b.description)+'</p><div class="storage-bucket-metrics"><div><strong>'+b.files.toLocaleString()+'</strong><small>FILES</small></div><div><strong>'+formatBytes(b.bytes)+'</strong><small>USED</small></div></div><div class="storage-usage-track" aria-label="'+h(b.label)+' share of total storage"><div class="storage-usage-fill" style="width:'+pct+'%"></div></div></article>';
+    }).join('');
+    $('storageLargestList').innerHTML=largest.length?largest.map(f=>'<div class="storage-largest-row"><div class="storage-largest-path">'+h(f.path)+'</div><span class="storage-largest-bucket">'+h(f.bucket)+'</span><strong class="storage-largest-size">'+formatBytes(f.size)+'</strong></div>').join(''):'<span class="muted">No files found in the configured buckets.</span>';
+    $('storageReportTime').textContent='Scanned '+new Date().toLocaleString();
+    $('storageOverviewStatus').textContent='Read-only scan complete. No files were uploaded, moved or deleted.';
+  }
+  async function loadStorageOverview(){
+    if(!isOwner()){message('Only the super admin can view storage usage.');return}
+    $('storageOverviewStatus').textContent='Scanning storage buckets…';
+    $('storageBucketGrid').innerHTML='<div class="empty-state">Scanning configured buckets…</div>';
+    try{
+      const reports=[];
+      for(const bucket of storageBuckets)reports.push(await scanStorageBucket(bucket));
+      renderStorageOverview(reports);
+      window.ytStorageOverview=reports.map(({items,...summary})=>summary);
+    }catch(error){
+      $('storageOverviewStatus').textContent='Storage scan could not finish: '+(error?.message||String(error))+'. Check that this administrator can list the configured storage buckets.';
+      $('storageBucketGrid').innerHTML='<div class="empty-state">Storage report unavailable. No storage changes were made.</div>';
+    }
+  }
+  $('refreshStorageOverview')?.addEventListener('click',loadStorageOverview);
 })();
