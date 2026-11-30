@@ -208,10 +208,12 @@ async function handleLink(chatId: string, from: Record<string, unknown>, rawCode
   });
   await send(chatId, "✅ <b>Administrator account linked.</b>\nUse /admin to open your secure admin menu. Your permissions are checked again whenever you use an admin command.");
 }
-async function publicPosts(chatId: string) {
+async function publicPosts(chatId: string, category = "") {
   const { data, error } = await admin.from("posts")
     .select("title,slug,excerpt,category,published_at")
-    .eq("status", "published").order("published_at", { ascending: false }).limit(5);
+    .eq("status", "published")
+    .ilike("category", category ? `%${category}%` : "%")
+    .order("published_at", { ascending: false }).limit(5);
   if (error) throw error;
   if (!data?.length) {
     await send(chatId, "There are no published posts available right now. Visit " + SITE_URL + "/posts/ for updates.");
@@ -253,6 +255,73 @@ async function adminRecent(chatId: string) {
   ).join("\n\n");
   await send(chatId, "<b>Recently updated posts</b>\n\n" + (text || "No posts found."));
 }
+async function publicCategories(chatId: string) {
+  const { data, error } = await admin.from("posts").select("category")
+    .eq("status", "published").not("category", "is", null).limit(200);
+  if (error) throw error;
+  const categories = [...new Set((data || []).map((row: any) => String(row.category || "").trim()).filter(Boolean))].sort();
+  await send(chatId, "<b>Published post categories</b>\n\n" +
+    (categories.length ? categories.map((name: string) => "• " + html(name)).join("\n") :
+      "No published categories yet.") +
+    "\n\nFilter posts with /posts CATEGORY");
+}
+async function adminDrafts(chatId: string) {
+  const { data, error } = await admin.from("posts").select("title,category,updated_at")
+    .eq("status", "draft").order("updated_at", { ascending: false }).limit(8);
+  if (error) throw error;
+  const rows = (data || []).map((p: any, i: number) =>
+    (i + 1) + ". <b>" + html(p.title) + "</b>" +
+    (p.category ? " · " + html(p.category) : "") +
+    "\nUpdated: " + html(p.updated_at ? new Date(p.updated_at).toLocaleDateString() : "—")
+  );
+  await send(chatId, "<b>Draft posts</b>\n\n" + (rows.join("\n\n") || "There are no draft posts.") +
+    "\n\nReview and edit drafts in the website dashboard: " + SITE_URL + "/center-workspace/");
+}
+async function adminCampaigns(chatId: string) {
+  const { data, error } = await admin.from("campaign_workflows")
+    .select("name,status,platform,scheduled_at,published_at,updated_at")
+    .order("updated_at", { ascending: false }).limit(8);
+  if (error) throw error;
+  const rows = (data || []).map((c: any, i: number) =>
+    (i + 1) + ". <b>" + html(c.name || "Untitled campaign") + "</b>" +
+    "\nStatus: " + html(c.status || "—") + " · Platform: " + html(c.platform || "—") +
+    (c.scheduled_at ? "\nScheduled: " + html(new Date(c.scheduled_at).toLocaleString()) : "") +
+    (c.published_at ? "\nPublished: " + html(new Date(c.published_at).toLocaleString()) : "")
+  );
+  await send(chatId, "<b>Recent content campaigns</b>\n\n" + (rows.join("\n\n") || "No campaign records found.") +
+    "\n\nCampaign workspace: " + SITE_URL + "/center-workspace/");
+}
+async function adminReaders(chatId: string) {
+  const [sessions, downloads] = await Promise.all([
+    admin.from("library_reading_sessions").select("reader_id,active_seconds,started_at"),
+    admin.from("library_download_events").select("id", { count: "exact", head: true }),
+  ]);
+  if (sessions.error) throw sessions.error;
+  if (downloads.error) throw downloads.error;
+  const rows = sessions.data || [];
+  const readers = new Set(rows.map((r: any) => r.reader_id).filter(Boolean)).size;
+  const seconds = rows.reduce((sum: number, r: any) => sum + (Number(r.active_seconds) || 0), 0);
+  await send(chatId, "<b>Library engagement</b>\n\n" +
+    "Reading sessions: <b>" + rows.length + "</b>\n" +
+    "Distinct reader accounts: <b>" + readers + "</b>\n" +
+    "Recorded active reading: <b>" + Math.round(seconds / 60) + " minutes</b>\n" +
+    "Downloads: <b>" + (downloads.count ?? "—") + "</b>\n\n" +
+    "These are aggregate usage figures; no reader names or private reading details are sent to Telegram.\n" +
+    SITE_URL + "/library/admin/");
+}
+async function adminActivity(chatId: string) {
+  const { data, error } = await admin.from("admin_activity_logs")
+    .select("actor_email,action,target_type,target_label,created_at")
+    .order("created_at", { ascending: false }).limit(8);
+  if (error) throw error;
+  const rows = (data || []).map((a: any, i: number) =>
+    (i + 1) + ". <b>" + html(a.action) + "</b>" +
+    "\nBy: " + html(a.actor_email || "Administrator") +
+    (a.target_label ? "\nItem: " + html(a.target_label) : "") +
+    "\n" + html(a.created_at ? new Date(a.created_at).toLocaleString() : "—")
+  );
+  await send(chatId, "<b>Recent administrator activity</b>\n\n" + (rows.join("\n\n") || "No activity recorded."));
+}
 async function processMessage(message: Record<string, any>) {
   const chat = message.chat || {};
   if (chat.type !== "private") return;
@@ -285,7 +354,8 @@ async function processMessage(message: Record<string, any>) {
     );
     return;
   }
-  if (command === "/posts") { await publicPosts(chatId); return; }
+  if (command === "/posts") { await publicPosts(chatId, args.join(" ")); return; }
+  if (command === "/categories") { await publicCategories(chatId); return; }
   if (command === "/library") {
     await send(chatId, "📚 <b>Youth of Tayitu Online Library</b>\nBrowse and read available books. Guest reading is supported on the website, so visitors can start without providing an email or phone number.\n\n" + SITE_URL + "/library/");
     return;
@@ -300,13 +370,17 @@ async function processMessage(message: Record<string, any>) {
   }
 
   const link = await linkedAdmin(telegramUserId, chatId);
-  if (command === "/admin" || command === "/overview" || command === "/recent" || command === "/libraryadmin") {
+  if (["/admin", "/overview", "/recent", "/libraryadmin", "/drafts", "/campaigns", "/readers", "/activity"].includes(command)) {
     if (!link) {
       await send(chatId, "This command is for approved administrators. Sign in to the website dashboard and link your Telegram account using a one-time code.");
       return;
     }
     if (command === "/overview") { await adminOverview(chatId); return; }
     if (command === "/recent") { await adminRecent(chatId); return; }
+    if (command === "/drafts") { await adminDrafts(chatId); return; }
+    if (command === "/campaigns") { await adminCampaigns(chatId); return; }
+    if (command === "/readers") { await adminReaders(chatId); return; }
+    if (command === "/activity") { if (link.admin_role !== "owner") { await send(chatId, "This report is available to the website owner only."); return; } await adminActivity(chatId); return; }
     if (command === "/libraryadmin") {
       await send(chatId, "Open the Library Admin workspace: " + SITE_URL + "/library/admin/");
       return;
