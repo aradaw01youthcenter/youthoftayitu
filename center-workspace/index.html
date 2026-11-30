@@ -541,6 +541,22 @@ a{color:#16845B}
 #page-media .media-item{border-radius:15px;transition:transform .18s,box-shadow .18s}
 #page-media .media-item:hover{transform:translateY(-3px);box-shadow:0 10px 24px #10243a12}
 #page-media .media-item img{height:150px}
+#page-storage{max-width:1200px}
+.storage-overview-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 18px}
+.storage-stat{background:#fff;border:1px solid #e5ebf0;border-radius:15px;padding:19px 21px;box-shadow:0 8px 24px #10243a08}
+.storage-stat span{display:block;color:#718096;font-size:12px;font-weight:700}.storage-stat strong{display:block;margin-top:8px;color:#10243a;font-size:28px;letter-spacing:-.04em}
+#page-storage .panel{padding:clamp(19px,2.5vw,27px);margin-bottom:17px}
+.storage-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;flex-wrap:wrap}
+.storage-panel-head h2{margin:0 0 5px}.storage-report-time{font-size:11px;color:#718096}
+.storage-bucket-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:17px}
+.storage-bucket-card{padding:17px;border:1px solid #e5ebf0;border-radius:13px;background:linear-gradient(180deg,#fff,#f9fbfc);min-width:0}
+.storage-bucket-card-head{display:flex;justify-content:space-between;gap:12px;align-items:center}.storage-bucket-card h3{font-size:14px;margin:0;color:#10243a;overflow-wrap:anywhere}
+.storage-access-pill{font-size:10px;font-weight:800;padding:5px 8px;border-radius:30px;background:#eaf4ef;color:#176747}.storage-access-pill.private{background:#eef2f7;color:#53667a}
+.storage-bucket-metrics{display:flex;gap:22px;margin:15px 0 12px}.storage-bucket-metrics strong{display:block;font-size:19px;color:#10243a}.storage-bucket-metrics small{color:#718096;font-size:10px}
+.storage-usage-track{height:7px;background:#edf1f4;border-radius:20px;overflow:hidden}.storage-usage-fill{height:100%;background:linear-gradient(90deg,#16845b,#45a987);border-radius:20px}
+.storage-largest-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #edf1f4}
+.storage-largest-row:last-child{border-bottom:0}.storage-largest-path{font-size:12px;font-weight:650;color:#29445f;overflow-wrap:anywhere}.storage-largest-bucket{font-size:10px;color:#718096}.storage-largest-size{font-size:12px;font-weight:800;color:#10243a;white-space:nowrap}
+@media(max-width:650px){.storage-overview-stats{grid-template-columns:1fr 1fr}.storage-stat:last-child{grid-column:span 2}.storage-bucket-grid{grid-template-columns:1fr}.storage-largest-row{grid-template-columns:minmax(0,1fr) auto}.storage-largest-bucket{grid-column:1}.storage-largest-size{grid-column:2;grid-row:1/3}}
 #page-backups{max-width:1100px}
 #page-backups>.panel{position:relative;overflow:hidden;padding:26px 28px 26px 32px}
 #page-backups>.panel:before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:#16845B}
@@ -672,6 +688,7 @@ a{color:#16845B}
 <button class="dash-nav owner-only" type="button" data-page="content" hidden><span class="nav-icon">☷</span> Website customization</button>
 <button class="dash-nav owner-only" type="button" data-page="photos" hidden><span class="nav-icon">▧</span> Photos & gallery</button>
 <button class="dash-nav" type="button" data-page="media"><span class="nav-icon">▣</span> Media library</button>
+<button class="dash-nav owner-only" type="button" data-page="storage" hidden><span class="nav-icon">◫</span> Storage overview</button>
 <div class="dash-side-label">Youth resources</div>
 <button class="dash-nav" type="button" data-page="youth-links"><span class="nav-icon">↗</span> For the Youth</button>
 <button class="dash-nav" type="button" data-page="portal-discovery"><span class="nav-icon">⌕</span> Portal Discovery</button>
@@ -737,6 +754,12 @@ a{color:#16845B}
 <button type="button" id="saveVisualManager">Save homepage photos</button><span id="visualStatus" class="muted" aria-live="polite"></span>
 </div></section>
 <section class="page-view" id="page-media" hidden><div class="page-heading"><div><h1>Media library</h1><p>Browse and reuse images stored in the website bucket. Images used by posts or homepage content are protected from deletion.</p></div></div><div class="panel"><div class="admin-toolbar"><input id="mediaSearch" type="search" placeholder="Search image filenames…"><label style="display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;background:#eaf0f7;cursor:pointer;margin:0">＋ Upload images<input id="mediaUpload" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden></label><button type="button" class="secondary" id="refreshMedia">Refresh library</button></div><div id="mediaStatus" class="muted">Loading media library…</div><div id="mediaGrid" class="media-grid"></div></div></section>
+<section class="page-view owner-only" id="page-storage" hidden>
+<div class="page-heading"><div><h1>Storage overview</h1><p>Monitor files and storage usage across the website and online library. This report is read-only.</p></div><button type="button" class="secondary" id="refreshStorageOverview">↻ Refresh report</button></div>
+<div class="storage-overview-stats" id="storageOverviewStats"><div class="storage-stat"><span>Total files</span><strong>—</strong></div><div class="storage-stat"><span>Storage used</span><strong>—</strong></div><div class="storage-stat"><span>Storage buckets</span><strong>4</strong></div></div>
+<div class="panel"><div class="storage-panel-head"><div><h2>Usage by bucket</h2><p class="muted">Includes public images, private social staging assets and private library files. No files are changed or deleted.</p></div><span class="storage-report-time" id="storageReportTime">Not yet scanned</span></div><div class="storage-bucket-grid" id="storageBucketGrid"><div class="empty-state">Select Storage overview to scan usage.</div></div></div>
+<div class="panel"><h2>Largest files</h2><p class="muted">The 15 largest objects found during the scan.</p><div class="storage-largest-list" id="storageLargestList"><span class="muted">No report loaded.</span></div><div class="muted" id="storageOverviewStatus" role="status" aria-live="polite"></div></div>
+</section>
 <section class="page-view owner-only" id="page-backups" hidden><div class="page-heading"><div><h1>Backups & recovery</h1><p>Export posts, homepage settings and stored images, or restore a previous backup. Only the super admin can access this page.</p></div></div><div class="panel"><h2>Download a backup</h2><p class="muted">The ZIP backup includes posts, homepage wording and the actual image files from Supabase Storage.</p><button type="button" id="downloadBackup">Download website backup</button><span id="backupStatus" class="muted" aria-live="polite"></span></div><div class="panel"><h2>Restore from backup</h2><p class="muted">Restore merges rows by ID/key. It does not delete newer content.</p><label for="backupFile">Choose backup JSON file</label><input id="backupFile" type="file" accept="application/zip,.zip,application/json,.json"><button type="button" class="danger" id="restoreBackup">Restore backup data</button></div></section>
 <section class="page-view" id="page-posts" hidden><div class="page-heading"><div><h1>Existing posts</h1><p>Search, filter, preview, edit and remove your published stories and drafts.</p></div><button type="button" data-page="create">＋ Create a post</button></div><div class="panel"><div class="post-tools"><input id="postSearch" type="search" placeholder="Search posts by title or text…"><select id="postStatusFilter"><option value="all">All statuses</option><option value="published">Published</option><option value="draft">Drafts</option><option value="scheduled">Scheduled</option></select><select id="postCategoryFilter"><option value="all">All categories</option></select></div><div id="postGrid"><div class="empty-state">Loading posts…</div></div></div></section>
 <section class="page-view" id="page-profile" hidden>
