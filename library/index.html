@@ -48,7 +48,7 @@ footer{background:#10243A;color:#c0cddd;padding:26px 24px;font-size:12px;text-al
 (() => {
 const SUPABASE_URL="https://vroxuvzbnzfelyndchyl.supabase.co";
 const SUPABASE_KEY="sb_publishable_EAh6WbHkV-FRnSx6SjRUgw_ev0JMnZH";
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:"youth-library-reader-auth"}});
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let user=null,books=[],categories=[],bookmarks=new Set(),history=[],authMode="email",readerBook=null,sessionId=null,readerEngine=null,pdfDoc=null,pdfPage=1,pdfRendering=false,readerPosition={},lastActivity=Date.now(),heartbeatTimer=null,authIntent="";
