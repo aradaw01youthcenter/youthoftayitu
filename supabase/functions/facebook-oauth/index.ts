@@ -325,7 +325,7 @@ async function syncFacebookPosts(req: Request) {
     const { data: connection, error } = await admin.rpc("facebook_connection_feed_token");
     if (error || !connection?.connected || !connection?.encrypted_page_token) throw new Error("No Facebook Page is connected.");
     const pageToken = await decrypt(connection.encrypted_page_token);
-    const { data: posts, error: postsError } = await admin.from("posts").select("*").not("facebook_post_id", "is", null).limit(50);
+    const { data: posts, error: postsError } = await admin.from("posts").select("*").not("facebook_post_id", "is", null).neq("status", "draft").limit(50);
     if (postsError) throw new Error("Could not load imported Facebook posts for synchronization.");
     let synced = 0, unchanged = 0;
     const failures: string[] = [];
