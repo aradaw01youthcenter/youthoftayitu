@@ -145,7 +145,7 @@ async function facebookPosts(chatId: string) {
   if (!SERVICE_KEY || !PUBLIC_KEY) throw new Error("Facebook feed connection is not configured for Telegram.");
   const response = await fetch(FACEBOOK_FUNCTION_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + SERVICE_KEY, "apikey": PUBLIC_KEY },
+    headers: { "Content-Type": "application/json", "apikey": SERVICE_KEY, "x-youth-internal-secret": SERVICE_KEY },
     body: JSON.stringify({ action: "telegram_feed" }),
   });
   const result = await response.json().catch(() => ({}));
