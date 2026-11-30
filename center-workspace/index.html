@@ -460,6 +460,86 @@ a{color:#16845B}
 @media(max-width:850px){.dashboard-layout{display:block}.dash-sidebar{padding:12px 14px}.dashboard-main{padding:18px}.dash-topbar{height:70px}.dash-stats{gap:11px}.dash-stat{padding:16px}}
 @media(max-width:620px){.dash-welcome{align-items:flex-start;flex-direction:column;gap:10px}.dash-stats{grid-template-columns:1fr 1fr}.dash-stat:last-child{grid-column:1/-1}.panel{padding:17px;border-radius:15px}.campaign-actions{grid-template-columns:1fr}.post-card-actions{display:flex;flex-wrap:wrap;gap:7px}.post-card-actions button{margin:0}.dash-topbar{padding-inline:14px}.dash-brand small{font-size:9px}.dash-date{align-self:flex-start}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style><style id="yot-admin-section-refinements">
+/* Section-specific refinement layer */
+.page-heading{align-items:flex-start;margin-bottom:24px;padding:2px 0 17px;border-bottom:1px solid #E4EAF0}
+.page-heading h1{font-size:clamp(25px,2.2vw,31px);font-weight:820;letter-spacing:-.8px}
+.page-heading p{max-width:680px;font-size:13px;line-height:1.65;color:#718096}
+.page-heading>button,.page-heading>.row{flex-shrink:0}
+#page-posts>.panel{padding:22px}
+.post-tools{grid-template-columns:minmax(220px,1fr) minmax(150px,190px) minmax(160px,210px);gap:11px;margin-bottom:22px;padding:13px;background:#F6F8FA;border:1px solid #E8EDF2;border-radius:13px}
+#postGrid{gap:19px}
+.post-card{border-radius:17px}
+.post-card-cover{height:190px}
+.post-card-body{padding:18px}
+.post-card-body h3{font-size:16px;line-height:1.48}
+.post-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.post-card-actions button{margin:0}
+#page-create #post-editor{max-width:980px;margin-inline:auto;padding:clamp(20px,3vw,34px)}
+#post-editor>h2{font-size:21px;padding-bottom:16px;border-bottom:1px solid #E8EDF2}
+#postForm{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
+#postForm>label{grid-column:1/-1;margin-top:17px}
+#postForm>input:not([type=hidden]),#postForm>select,#postForm>textarea,#postForm>p,#postForm>#currentGallery,#postForm>#scheduleField,#postForm>.row{grid-column:1/-1}
+#postForm>#title,#postForm>#category{grid-column:span 1}
+#postForm>.row{display:flex;gap:10px;flex-wrap:wrap;padding-top:20px;margin-top:12px;border-top:1px solid #E8EDF2}
+#postForm input[type=file],#bannerUpload,#mediaUpload{padding:12px;background:#F8FAFC;border:1px dashed #B9C9D7;border-radius:12px}
+#page-photos #visualManager{padding:clamp(20px,3vw,32px)}
+#page-photos .content-group{padding:21px;margin:18px 0;border-radius:16px;background:linear-gradient(180deg,#fff,#FAFCFD)}
+#page-photos .content-group-head{padding-bottom:13px;border-bottom:1px solid #EDF1F5}
+#page-photos .content-group-icon{width:44px;height:44px;border-radius:14px;background:#EAF4EF;color:#16845B}
+#page-photos .gallery{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+#page-media>.panel{padding:22px}
+#page-media .admin-toolbar{padding:13px;background:#F6F8FA;border:1px solid #E8EDF2;border-radius:13px}
+#page-media .media-grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:16px;margin-top:17px}
+#page-media .media-item{border-radius:15px;transition:transform .18s,box-shadow .18s}
+#page-media .media-item:hover{transform:translateY(-3px);box-shadow:0 10px 24px #10243a12}
+#page-media .media-item img{height:150px}
+#page-backups{max-width:1100px}
+#page-backups>.panel{position:relative;overflow:hidden;padding:26px 28px 26px 32px}
+#page-backups>.panel:before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:#16845B}
+#page-backups>.panel h2{font-size:19px;margin-bottom:8px}
+#page-backups>.panel p{max-width:720px;line-height:1.7}
+#page-backups #restoreBackup{margin-top:16px}
+#page-profile>.panel{max-width:1000px;padding:clamp(22px,3vw,34px)}
+#page-profile .profile-layout{grid-template-columns:210px minmax(0,1fr);gap:34px}
+#page-profile .profile-layout>div:first-child{padding:20px;background:#F6F8FA;border:1px solid #E8EDF2;border-radius:16px}
+#page-profile .profile-avatar{width:156px;height:156px;border-radius:24px;box-shadow:0 6px 18px #10243a12}
+#page-profile .profile-layout>div:nth-child(2){max-width:620px}
+#page-youth-links>.panel{padding:clamp(20px,3vw,32px)}
+#youthLinkForm{max-width:900px;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+#youthLinkForm>label{grid-column:1/-1}
+#youthLinkForm>input,#youthLinkForm>select,#youthLinkForm>textarea{grid-column:1/-1}
+#youthLinkForm>#youthLinkTitle,#youthLinkForm>#youthLinkOrganization,#youthLinkForm>#youthLinkCategory,#youthLinkForm>#youthLinkOrder{grid-column:span 1}
+#youthLinkForm>.row,#youthLinkForm>#youthPreviewStatus,#youthLinkForm>#youthLinkFormStatus{grid-column:1/-1}
+#page-youth-links .youth-live-preview{padding:22px;margin-top:26px;border:1px solid #E6ECF1;border-radius:16px;background:#F8FAFC}
+#page-portal-discovery>.panel{padding:clamp(20px,3vw,30px)}
+#page-portal-discovery .row{gap:9px}
+#page-portal-discovery .button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 14px;border-radius:10px}
+#page-admins>.panel{padding:clamp(20px,3vw,30px)}
+#page-admins .owner-only form{max-width:650px}
+#page-admins #adminList{display:grid;gap:12px}
+#page-facebook>.panel{padding:clamp(20px,3vw,30px)}
+#page-facebook #facebookFeedPanel{margin-top:20px}
+#page-facebook #facebookFeedPanel .page-heading{border:0;padding:0}
+#page-facebook #facebookFeedGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+#page-campaigns>.panel{padding:clamp(20px,3vw,30px)}
+#campaignForm{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+#campaignForm>label{display:block;margin-top:14px}
+#campaignForm>label[style*="1/-1"],#campaignForm>.form-actions{grid-column:1/-1}
+#campaignForm input,#campaignForm select,#campaignForm textarea{width:100%}
+#page-campaigns #campaignList{display:grid;gap:15px;margin-top:16px}
+#page-campaigns .campaign-card{padding:21px;border:1px solid #E4EAF0;background:#fff;box-shadow:0 5px 18px #10243a08}
+#page-canva>.panel{max-width:1050px;padding:clamp(20px,3vw,32px)}
+#page-canva>.panel>h2:not(:first-child){margin-top:23px}
+#page-canva>.panel>hr{border-color:#E6ECF1!important}
+#page-canva>.panel>.row{padding:13px;background:#F7F9FB;border:1px solid #E8EDF2;border-radius:12px}
+#page-canva #canvaDesignId,#page-canva #canvaExportJobId{background:#fff}
+#page-activity>.panel{padding:clamp(20px,3vw,30px)}
+#page-activity .activity-filters{padding:13px;background:#F6F8FA;border:1px solid #E8EDF2;border-radius:13px}
+#page-activity #activityList{display:grid;gap:10px}
+#page-activity #activityList>*{border:1px solid #E8EDF2;border-radius:12px;padding:14px;background:#fff}
+@media(max-width:900px){#postGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.post-tools{grid-template-columns:1fr 1fr}.post-tools input{grid-column:1/-1}}
+@media(max-width:680px){.page-heading{flex-direction:column;align-items:stretch}.page-heading>button,.page-heading>.row{width:100%}.page-heading>.row button{flex:1}#postGrid{grid-template-columns:1fr}.post-card-cover{height:205px}.post-tools{grid-template-columns:1fr}.post-tools input{grid-column:auto}#postForm,#youthLinkForm,#campaignForm{grid-template-columns:1fr}#postForm>#title,#postForm>#category,#youthLinkForm>#youthLinkTitle,#youthLinkForm>#youthLinkOrganization,#youthLinkForm>#youthLinkCategory,#youthLinkForm>#youthLinkOrder{grid-column:1/-1}#page-profile .profile-layout{grid-template-columns:1fr;gap:18px}#page-profile .profile-layout>div:first-child{display:grid;grid-template-columns:112px 1fr;gap:8px 15px;align-items:center}#page-profile .profile-avatar{grid-row:span 3;width:104px;height:104px}#page-photos .content-group{padding:15px}#page-media .admin-toolbar{align-items:stretch;flex-direction:column}#page-media .admin-toolbar>*{width:100%}#page-canva>.panel>.row{align-items:stretch;flex-direction:column}#page-canva>.panel>.row>*{width:100%}#page-campaigns .campaign-card{padding:16px}}
 </style></head><body><div class="wrap">
 <h1>Youth of Tayitu — Posts Admin</h1><p class="muted">Create posts, choose a category and add multiple photos.</p>
 <div id="login" class="panel"><h2>Administrator sign-in</h2><form id="loginForm"><label for="email">Administrator email</label><input id="email" type="email" value="aradaw01youthcenter@gmail.com" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" required><button type="submit">Sign in</button></form><button type="button" id="forgotPassword" class="secondary">Forgot password?</button><p class="muted">Sign in securely using your administrator email and password.</p></div><div id="resetPasswordPanel" class="panel hidden"><h2>Set a new password</h2><p class="muted">Choose a new password for your administrator account.</p><form id="resetPasswordForm"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required><button type="submit">Save new password</button></form><button type="button" id="backToLogin" class="secondary">Back to sign in</button></div>
