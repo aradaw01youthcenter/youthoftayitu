@@ -386,7 +386,7 @@ async function processMessage(message: Record<string, any>) {
       return;
     }
     await send(chatId,
-      "🔐 <b>Administrator menu</b>\n\n/overview — website and library summary\n/recent — recently updated posts\n/libraryadmin — open Library Admin\n\nFull website control center: " + SITE_URL + "/center-workspace/"
+      "🔐 <b>Administrator menu</b>\n\n/overview — website and library summary\n/recent — recently updated posts\n/drafts — draft post queue\n/campaigns — recent campaign status\n/readers — aggregate library engagement\n/activity — owner-only admin activity\n/libraryadmin — open Library Admin\n\nFull website control center: " + SITE_URL + "/center-workspace/"
     );
     return;
   }
