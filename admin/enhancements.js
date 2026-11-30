@@ -23,9 +23,25 @@
   };
   function renderActivity(){
     const q=($('activitySearch').value||'').toLowerCase(),action=$('activityActionFilter').value;
-    const rows=activityRows.filter(x=>(action==='all'||x.action===action)&&[x.actor_email,x.action,x.target_type,x.target_label].join(' ').toLowerCase().includes(q));
-    $('activityStatus').textContent='Showing '+rows.length+' of '+activityRows.length+' recorded actions.';
-    $('activityList').innerHTML=rows.map(x=>'<div class="post"><strong>'+h(x.action)+'</strong><span class="status">'+h(x.actor_email)+' · '+new Date(x.created_at).toLocaleString()+'</span><div class="muted">'+h((x.target_type||'')+' '+(x.target_label||''))+'</div></div>').join('')||'<div class="empty-state">No activity matches this filter.</div>';
+    const rows=activityRows.filter(x=>(action==='all'||x.action===action)&&[x.actor_email,x.action,x.target_type,x.target_label,JSON.stringify(x.details||{})].join(' ').toLowerCase().includes(q));
+    const today=new Date();today.setHours(0,0,0,0);
+    const todayCount=activityRows.filter(x=>new Date(x.created_at)>=today).length;
+    const adminCount=new Set(activityRows.map(x=>x.actor_email).filter(Boolean)).size;
+    $('activitySummary').innerHTML='<div class="activity-summary-card"><span class="activity-summary-icon">▤</span><div><small>Recorded actions</small><strong>'+activityRows.length+'</strong></div></div><div class="activity-summary-card"><span class="activity-summary-icon">◷</span><div><small>Today</small><strong>'+todayCount+'</strong></div></div><div class="activity-summary-card"><span class="activity-summary-icon">◎</span><div><small>Administrators</small><strong>'+adminCount+'</strong></div></div>';
+    $('activityStatus').textContent='Showing '+rows.length+' of '+activityRows.length+' recorded actions · Latest 500 entries';
+    const describe=x=>{
+      const type=(x.target_type||'').toLowerCase(),actionText=(x.action||'').toLowerCase();
+      const access=/admin|login|password|access|invite|role|profile/.test(actionText+' '+type);
+      const media=/media|image|photo|gallery|upload|delete/.test(actionText+' '+type);
+      const content=/post|content|page|website|campaign|publish|restore|backup/.test(actionText+' '+type);
+      return {kind:access?'access':media?'media':content?'content':'',icon:access?'♙':media?'▧':content?'✎':'•',label:x.target_type||'Website'};
+    };
+    $('activityList').innerHTML=rows.map(x=>{
+      const d=describe(x),date=new Date(x.created_at),when=date.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+      const target=[x.target_type,x.target_label].filter(Boolean).join(' · ');
+      const detail=x.details&&Object.keys(x.details).length?'<div class="activity-entry-details">'+h(Object.entries(x.details).map(([k,v])=>k.replace(/_/g,' ')+': '+(typeof v==='string'?v:JSON.stringify(v))).join(' · '))+'</div>':'';
+      return '<article class="activity-entry"><span class="activity-entry-icon '+(d.kind?'is-'+d.kind:'')+'" aria-hidden="true">'+d.icon+'</span><div class="activity-entry-main"><div class="activity-entry-title">'+h(x.action||'Activity recorded')+'</div>'+(target?'<div class="activity-entry-target">'+h(target)+'</div>':'')+'<div class="activity-entry-meta"><span>♙ '+h(x.actor_email||'Unknown administrator')+'</span><span>◷ '+h(when)+'</span></div>'+detail+'</div><span class="activity-type-pill">'+h(d.label)+'</span></article>';
+    }).join('')||'<div class="activity-empty"><strong>No matching activity</strong><span>Try another search term or choose a different action type.</span></div>';
   }
   $('activitySearch')?.addEventListener('input',renderActivity);
   $('activityActionFilter')?.addEventListener('change',renderActivity);
