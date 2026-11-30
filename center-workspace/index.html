@@ -580,9 +580,12 @@ a{color:#16845B}
 /* Keep the admin workspace navigation available while long pages scroll.
    The top bar remains pinned; the desktop sidebar gets its own scroll area. */
 @media(min-width:851px){
+  #app{--admin-topbar-height:clamp(66px,5vw,80px)}
   #app>.dash-topbar{
     position:sticky!important;
     top:0!important;
+    height:var(--admin-topbar-height)!important;
+    min-height:var(--admin-topbar-height)!important;
     z-index:45!important;
   }
   #app>.dashboard-layout{
@@ -590,10 +593,10 @@ a{color:#16845B}
   }
   #app>.dashboard-layout>.dash-sidebar{
     position:sticky!important;
-    top:76px!important;
+    top:var(--admin-topbar-height)!important;
     align-self:start!important;
-    height:calc(100vh - 76px)!important;
-    max-height:calc(100vh - 76px)!important;
+    height:calc(100dvh - var(--admin-topbar-height))!important;
+    max-height:calc(100dvh - var(--admin-topbar-height))!important;
     overflow-y:auto!important;
     overflow-x:hidden!important;
     overscroll-behavior:contain;
