@@ -576,6 +576,37 @@ a{color:#16845B}
 @media(max-width:900px){#page-media .media-grid,#page-youth-links #youthLinksList{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:620px){#page-media .media-grid,#page-youth-links #youthLinksList{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}}
 @media(max-width:390px){#page-media .media-grid,#page-youth-links #youthLinksList{grid-template-columns:1fr!important}}
+
+/* Keep the admin workspace navigation available while long pages scroll.
+   The top bar remains pinned; the desktop sidebar gets its own scroll area. */
+@media(min-width:851px){
+  #app{--admin-topbar-height:clamp(66px,5vw,80px)}
+  #app>.dash-topbar{
+    position:sticky!important;
+    top:0!important;
+    height:var(--admin-topbar-height)!important;
+    min-height:var(--admin-topbar-height)!important;
+    z-index:45!important;
+  }
+  #app>.dashboard-layout{
+    align-items:start!important;
+  }
+  #app>.dashboard-layout>.dash-sidebar{
+    position:sticky!important;
+    top:var(--admin-topbar-height)!important;
+    align-self:start!important;
+    height:calc(100dvh - var(--admin-topbar-height))!important;
+    max-height:calc(100dvh - var(--admin-topbar-height))!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:#60748d #10243b;
+  }
+  #app>.dashboard-layout>.dash-sidebar::-webkit-scrollbar{width:6px}
+  #app>.dashboard-layout>.dash-sidebar::-webkit-scrollbar-thumb{background:#60748d;border-radius:8px}
+  #app>.dashboard-layout>.dash-sidebar::-webkit-scrollbar-track{background:#10243b}
+}
 </style></head><body><div class="wrap">
 <h1>Youth of Tayitu — Posts Admin</h1><p class="muted">Create posts, choose a category and add multiple photos.</p>
 <div id="login" class="panel"><h2>Administrator sign-in</h2><form id="loginForm"><label for="email">Administrator email</label><input id="email" type="email" value="aradaw01youthcenter@gmail.com" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" required><button type="submit">Sign in</button></form><button type="button" id="forgotPassword" class="secondary">Forgot password?</button><p class="muted">Sign in securely using your administrator email and password.</p></div><div id="resetPasswordPanel" class="panel hidden"><h2>Set a new password</h2><p class="muted">Choose a new password for your administrator account.</p><form id="resetPasswordForm"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required><button type="submit">Save new password</button></form><button type="button" id="backToLogin" class="secondary">Back to sign in</button></div>
