@@ -47,14 +47,14 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: signed, error: signError } = await service.storage.from("library-files")
-      .createSignedUrl(book.file_path, 90, mode === "download" ? { download: true } : {});
+      .createSignedUrl(book.file_path, 3600, mode === "download" ? { download: true } : {});
     if (signError || !signed?.signedUrl) throw signError || new Error("Could not create a secure book link");
 
     if (mode === "download") {
       const { error: logError } = await service.from("library_download_events").insert({ reader_id: user.id, book_id: book.id });
       if (logError) console.error("Library download log failed", logError.message);
     }
-    return new Response(JSON.stringify({ url: signed.signedUrl, expiresIn: 90, format: book.format, title: book.title }), { status: 200, headers: corsHeaders });
+    return new Response(JSON.stringify({ url: signed.signedUrl, expiresIn: 3600, format: book.format, title: book.title }), { status: 200, headers: corsHeaders });
   } catch (error) {
     console.error("Library file request failed", error);
     return new Response(JSON.stringify({ error: "Unable to open this book right now" }), { status: 500, headers: corsHeaders });
