@@ -27,6 +27,9 @@
 - Download controls govern the official download action. Once a user can read a file in a browser, determined users may still save or capture its contents; no web reader can fully prevent copying.
 - Upload only material the organization owns or is authorized to distribute.
 
+## Preview environment note
+The Vercel branch preview currently uses the existing production Supabase project (there is no isolated library staging database). Sign in with the existing administrator account, keep initial uploads as drafts, and use a designated test reader account. Do not publish sample or copyrighted files during preview testing.
+
 ## Validation checklist
 - [ ] Admin upload PDF and EPUB, edit metadata, publish/unpublish and remove.
 - [ ] Public visitor can browse catalog but cannot obtain a book file without signing in.
