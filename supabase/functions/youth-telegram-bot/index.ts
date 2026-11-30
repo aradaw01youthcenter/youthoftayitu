@@ -170,7 +170,7 @@ async function facebookPosts(chatId: string) {
     const date = post.created_time
       ? new Date(String(post.created_time)).toLocaleString("en-GB", { timeZone: "Africa/Addis_Ababa" })
       : "Date unavailable";
-    const link = typeof post.permalink_url === "string" && /^https:\/\/(www\\.)?facebook\\.com\//i.test(post.permalink_url)
+    const link = typeof post.permalink_url === "string" && /^https:\/\/(www\.)?facebook\.com\//i.test(post.permalink_url)
       ? post.permalink_url : "";
     return (message ? html(message.slice(0, 620)) : "<i>Photo update from the Facebook Page</i>") +
       "\n<i>" + html(date) + "</i>" +
