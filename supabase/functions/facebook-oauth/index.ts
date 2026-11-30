@@ -398,6 +398,50 @@ function safeEqual(a: string, b: string) {
   for (let i = 0; i < aa.length; i++) diff |= aa[i] ^ bb[i];
   return diff === 0;
 }
+
+async function telegramImportDraft(req: Request, body: any) {
+  const internalSecret = req.headers.get("x-youth-internal-secret") || "";
+  if (!SERVICE_KEY || !safeEqual(internalSecret, SERVICE_KEY)) return json({ error: "Unauthorized internal request." }, 401);
+  try {
+    const index = Number(body.index);
+    if (!Number.isInteger(index) || index < 1 || index > 5) throw new Error("Choose a Facebook post number from 1 to 5.");
+    const { data: connection, error } = await admin.rpc("facebook_connection_feed_token");
+    if (error || !connection?.connected || !connection?.encrypted_page_token) throw new Error("No Facebook Page is connected.");
+    const pageToken = await decrypt(connection.encrypted_page_token);
+    const feed = await graph(connection.page_id + "/posts", {
+      fields: "id,message,created_time,updated_time,permalink_url,full_picture,attachments{media_type,media,url,subattachments}",
+      limit: "5", access_token: pageToken,
+    });
+    const selected = (feed.data || [])[index - 1];
+    if (!selected?.id) throw new Error("That post is no longer in the five most recent Facebook posts. Send /facebook again and choose a current number.");
+    const postId = String(selected.id);
+    const existing = await admin.from("posts").select("id,title,status").eq("facebook_post_id", postId).maybeSingle();
+    if (existing.error) throw new Error("Could not check whether this Facebook post was already imported.");
+    if (existing.data) return json({ ok: true, already_imported: true, post: existing.data });
+    const post = await getFacebookPost(connection, pageToken, postId);
+    const message = String(post.message || "").trim();
+    const title = facebookPostTitle(message, post.created_time || null);
+    const content = message || "Facebook update from the Youth of Tayitu Page.";
+    const now = new Date().toISOString();
+    const payload = {
+      title, slug: facebookSlug(title), excerpt: content.slice(0, 180), content,
+      category: "Social Media Content", status: "draft", published_at: null,
+      social_platform: "facebook", social_url: post.permalink_url || ("https://www.facebook.com/" + postId),
+      images: [], cover_image: null, facebook_post_id: postId,
+      facebook_source_message: message, facebook_images: [],
+      facebook_source_updated_at: post.updated_time || post.created_time || null,
+      facebook_synced_at: now, updated_at: now,
+    };
+    const { data: saved, error: saveError } = await admin.from("posts")
+      .insert(payload).select("id,title,status").single();
+    if (saveError) throw new Error(saveError.message || "Could not create the website draft.");
+    return json({ ok: true, post: saved });
+  } catch (e) {
+    console.error("Telegram Facebook draft import failed:", e);
+    return json({ error: (e as Error).message || "Could not create the Facebook draft." }, 400);
+  }
+}
+
 async function telegramFeed(req: Request) {
   const internalSecret = req.headers.get("x-youth-internal-secret") || "";
   if (!SERVICE_KEY || !safeEqual(internalSecret, SERVICE_KEY)) return json({ error: "Unauthorized internal request." }, 401);
@@ -500,6 +544,7 @@ Deno.serve(async (req) => {
       if (body.action === "start") return await start(req);
       if (body.action === "status") return await connectionStatus(req);
       if (body.action === "telegram_feed") return await telegramFeed(req);
+      if (body.action === "telegram_import") return await telegramImportDraft(req, body);
       if (body.action === "feed") return await pageFeed(req);
       if (body.action === "import") return await importFacebookPost(req, body);
       if (body.action === "sync") return await syncFacebookPosts(req);
