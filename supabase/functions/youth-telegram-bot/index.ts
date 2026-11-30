@@ -177,10 +177,16 @@ async function facebookPosts(chatId: string) {
       typeof url === "string" && /^https:\/\//i.test(url)
     ) : null;
     if (photo) {
-      await telegram("sendPhoto", { chat_id: chatId, photo, caption: body.slice(0, 1000), parse_mode: "HTML" });
-    } else {
-      await send(chatId, body);
+      try {
+        await telegram("sendPhoto", { chat_id: chatId, photo, caption: body.slice(0, 1000), parse_mode: "HTML" });
+        continue;
+      } catch (photoError) {
+        // Facebook image URLs are not always fetchable by Telegram. Preserve the post
+        // text and link rather than aborting the entire feed after the heading.
+        console.warn("Telegram could not send Facebook post photo; falling back to text:", (photoError as Error).message);
+      }
     }
+    await send(chatId, body);
   }
 }
 
