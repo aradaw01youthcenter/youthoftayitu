@@ -324,3 +324,171 @@
   }
   $('refreshStorageOverview')?.addEventListener('click',loadStorageOverview);
 })();
+
+/* Telegram bot control panel — connects to the existing Supabase-backed system. */
+(() => {
+  if (document.querySelector('[data-page="telegram"]')) return;
+  const endpoint = "https://vroxuvzbnzfelyndchyl.supabase.co/functions/v1/youth-telegram-bot";
+  const publicKey = "sb_publishable_EAh6WbHkV-FRnSx6SjRUgw_ev0JMnZH";
+  const sidebar = document.querySelector(".dash-sidebar");
+  const main = document.querySelector(".dashboard-main");
+  if (!sidebar || !main) return;
+
+  const label = document.createElement("div");
+  label.className = "dash-side-label";
+  label.textContent = "Connected services";
+  const nav = document.createElement("button");
+  nav.type = "button";
+  nav.className = "dash-nav";
+  nav.dataset.page = "telegram";
+  nav.innerHTML = '<span class="nav-icon">✈</span> Telegram bot';
+  sidebar.insertBefore(label, sidebar.querySelector(".dash-side-note"));
+  sidebar.insertBefore(nav, sidebar.querySelector(".dash-side-note"));
+
+  const page = document.createElement("section");
+  page.className = "page-view";
+  page.id = "page-telegram";
+  page.hidden = true;
+  page.innerHTML = `
+    <div class="dash-welcome"><div><h1>Telegram bot</h1><p>Connect your administrator account and manage the bot connection.</p></div><div class="dash-date">✈ &nbsp; Youth of Tayitu</div></div>
+    <div class="yt-telegram-grid">
+      <article class="yt-telegram-card">
+        <div class="yt-telegram-icon">🔐</div>
+        <h2>Link your administrator account</h2>
+        <p>Generate a single-use code, then send it to the Youth of Tayitu bot in a private Telegram chat. The code expires after 10 minutes.</p>
+        <button type="button" id="ytTelegramGenerate">Generate secure link code</button>
+        <div id="ytTelegramCodeWrap" class="yt-telegram-code-wrap" hidden>
+          <span class="yt-telegram-label">Your one-time code</span>
+          <code id="ytTelegramCode"></code>
+          <p id="ytTelegramExpiry" class="yt-telegram-muted"></p>
+          <button type="button" class="secondary" id="ytTelegramCopy">Copy code</button>
+        </div>
+        <p id="ytTelegramLinkStatus" class="yt-telegram-status" role="status">Your website administrator role will be checked whenever you use an admin command.</p>
+      </article>
+      <article class="yt-telegram-card">
+        <div class="yt-telegram-icon">⚙️</div>
+        <h2>Bot connection</h2>
+        <p>Only the website owner can configure the Telegram webhook. The bot token and webhook secret stay in Supabase Edge Function Secrets.</p>
+        <div class="yt-telegram-actions" id="ytTelegramOwnerActions">
+          <button type="button" id="ytTelegramConfigure">Configure webhook</button>
+          <button type="button" class="secondary" id="ytTelegramRefresh">Check connection</button>
+        </div>
+        <div id="ytTelegramBotStatus" class="yt-telegram-status" role="status">Connection status has not been checked.</div>
+      </article>
+    </div>
+    <article class="yt-telegram-card yt-telegram-guide">
+      <h2>How to use the bot</h2>
+      <p><b>Public:</b> /start, /posts, /library, /services and /contact.</p>
+      <p><b>Administrators:</b> after linking, use /admin, /overview, /recent and /libraryadmin.</p>
+      <p class="yt-telegram-muted">The first release is read-only. Publishing, editing, deleting, campaign actions and broadcasts will require a later phase with confirmation prompts and audit logging.</p>
+    </article>`;
+  const footer = main.querySelector(".dash-footer");
+  main.insertBefore(page, footer || null);
+
+  const style = document.createElement("style");
+  style.textContent = `
+    #page-telegram{max-width:1150px}
+    .yt-telegram-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}
+    .yt-telegram-card{background:#fff;border:1px solid #e5ebf0;border-radius:18px;padding:24px;box-shadow:0 8px 24px #10243a08;min-width:0}
+    .yt-telegram-card h2{font-size:19px;color:#13243b;margin:9px 0}
+    .yt-telegram-card p{color:#68788d;margin:8px 0 15px}
+    .yt-telegram-icon{font-size:26px}
+    .yt-telegram-code-wrap{margin-top:17px;padding:16px;border:1px dashed #b8c6d8;border-radius:13px;background:#f7f9fc}
+    .yt-telegram-code-wrap code{display:block;font-size:24px;font-weight:800;letter-spacing:2px;overflow-wrap:anywhere;color:#13243b;margin:7px 0}
+    .yt-telegram-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#6b7b90;font-weight:800}
+    .yt-telegram-muted{font-size:12px!important;color:#7a8798!important}
+    .yt-telegram-status{padding:12px 14px;border-radius:11px;background:#f3f6fa;color:#526176;font-size:13px;margin-top:14px;overflow-wrap:anywhere}
+    .yt-telegram-actions{display:flex;gap:9px;flex-wrap:wrap}
+    .yt-telegram-guide{margin-bottom:20px}
+    @media(max-width:760px){.yt-telegram-grid{grid-template-columns:1fr}.yt-telegram-card{padding:19px}}
+  `;
+  document.head.appendChild(style);
+
+  async function call(action) {
+    const { data, error } = await client.auth.getSession();
+    if (error || !data?.session?.access_token) throw new Error("Please sign in to the website dashboard again.");
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": publicKey,
+        "Authorization": "Bearer " + data.session.access_token,
+      },
+      body: JSON.stringify({ action }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "The Telegram request could not be completed.");
+    return result;
+  }
+  const linkStatus = document.getElementById("ytTelegramLinkStatus");
+  const botStatus = document.getElementById("ytTelegramBotStatus");
+  document.getElementById("ytTelegramGenerate").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    linkStatus.textContent = "Creating a secure one-time code…";
+    try {
+      const result = await call("create_link_code");
+      document.getElementById("ytTelegramCode").textContent = result.code;
+      document.getElementById("ytTelegramExpiry").textContent = "Expires: " + new Date(result.expires_at).toLocaleTimeString();
+      document.getElementById("ytTelegramCodeWrap").hidden = false;
+      linkStatus.textContent = "Open the bot in Telegram and send: /link " + result.code;
+      await logActivity("Generated Telegram pairing code", "telegram", currentUser?.email || "");
+    } catch (error) {
+      linkStatus.textContent = error.message || "Could not generate a pairing code.";
+    } finally { button.disabled = false; }
+  });
+  document.getElementById("ytTelegramCopy").addEventListener("click", async () => {
+    const code = document.getElementById("ytTelegramCode").textContent;
+    try {
+      await navigator.clipboard.writeText("/link " + code);
+      linkStatus.textContent = "Copied. Paste /link " + code + " into your private Telegram chat with the bot.";
+    } catch {
+      linkStatus.textContent = "Copy this code and send /link " + code + " to the bot in Telegram.";
+    }
+  });
+
+  const ownerActions = document.getElementById("ytTelegramOwnerActions");
+  if (!isSuperAdmin()) ownerActions.hidden = true;
+  async function refreshBotStatus() {
+    if (!isSuperAdmin()) {
+      botStatus.textContent = "The website owner configures the bot connection. You can still link your own administrator account above.";
+      return;
+    }
+    botStatus.textContent = "Checking Telegram connection…";
+    try {
+      const result = await call("bot_status");
+      const webhook = result.webhook || {};
+      botStatus.textContent = "Connected as @" + (result.bot?.username || "bot") +
+        ". Webhook: " + (webhook.url ? "configured" : "not configured") +
+        ". Pending updates: " + (webhook.pending_update_count ?? 0) +
+        (webhook.last_error_message ? ". Last Telegram error: " + webhook.last_error_message : "");
+    } catch (error) {
+      botStatus.textContent = error.message || "Could not check Telegram connection.";
+    }
+  }
+  document.getElementById("ytTelegramConfigure").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    botStatus.textContent = "Configuring the Telegram webhook…";
+    try {
+      await call("configure_webhook");
+      botStatus.textContent = "Webhook configured. Checking the bot…";
+      await refreshBotStatus();
+      await logActivity("Configured Telegram bot webhook", "telegram", "Youth of Tayitu Telegram bot");
+    } catch (error) {
+      botStatus.textContent = error.message || "Could not configure the webhook.";
+    } finally { button.disabled = false; }
+  });
+  document.getElementById("ytTelegramRefresh").addEventListener("click", refreshBotStatus);
+
+  const previousShowPage = showPage;
+  showPage = function(pageName) {
+    previousShowPage(pageName);
+    if (pageName === "telegram") refreshBotStatus();
+  };
+  nav.addEventListener("click", () => {
+    showPage("telegram");
+    document.getElementById("mobileNavBackdrop")?.classList.remove("open");
+    document.getElementById("mobileMenuToggle")?.setAttribute("aria-expanded", "false");
+  });
+})();
