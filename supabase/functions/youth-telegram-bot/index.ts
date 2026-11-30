@@ -159,22 +159,22 @@ async function facebookPosts(chatId: string) {
   }
   const posts = Array.isArray(result.posts) ? result.posts.slice(0, 5) : [];
   if (!posts.length) {
-    await send(chatId, "<b>Latest Facebook posts</b>\\n\\nNo recent public posts were returned by Facebook.");
+    await send(chatId, "<b>Latest Facebook posts</b>\n\nNo recent public posts were returned by Facebook.");
     return;
   }
-  await send(chatId, "<b>Latest Facebook posts — " + html(result.page_name || "Youth of Tayitu") + "</b>\\nShowing up to " + posts.length + " recent posts.");
+  await send(chatId, "<b>Latest Facebook posts — " + html(result.page_name || "Youth of Tayitu") + "</b>\nShowing up to " + posts.length + " recent posts.");
   for (const post of posts) {
     const message = String(post.message || "").trim();
     const date = post.created_time
       ? new Date(post.created_time).toLocaleString("en-GB", { timeZone: "Africa/Addis_Ababa" })
       : "Date unavailable";
-    const link = typeof post.permalink_url === "string" && /^https:\\/\\/(www\\.)?facebook\\.com\\//i.test(post.permalink_url)
+    const link = typeof post.permalink_url === "string" && /^https:\/\/(www\.)?facebook\.com\//i.test(post.permalink_url)
       ? post.permalink_url : "";
     const body = (message ? html(message.slice(0, 850)) : "<i>Photo update from the Facebook Page</i>") +
-      "\\n\\n<small>" + html(date) + "</small>" +
-      (link ? "\\n<a href=\\"" + html(link) + "\\">View original Facebook post</a>" : "");
+      "\n\n<small>" + html(date) + "</small>" +
+      (link ? "\n<a href=\"" + html(link) + "\">View original Facebook post</a>" : "");
     const photo = Array.isArray(post.image_urls) ? post.image_urls.find((url: unknown) =>
-      typeof url === "string" && /^https:\\/\\//i.test(url)
+      typeof url === "string" && /^https:\/\//i.test(url)
     ) : null;
     if (photo) {
       await telegram("sendPhoto", { chat_id: chatId, photo, caption: body.slice(0, 1000), parse_mode: "HTML" });
@@ -389,7 +389,7 @@ async function processMessage(message: Record<string, any>) {
     await send(chatId,
       "👋 <b>Welcome to Youth of Tayitu!</b>\n\n" +
       "ወጣቶችን በእውቀት፣ በክህሎትና በእድል እናበረታታለን።\n\n" +
-      "<b>Public services</b>\n/posts — latest website posts\\n/facebook — latest Facebook Page posts\n/library — online library\n/services — youth services\n/contact — contact the center\n\n" +
+      "<b>Public services</b>\n/posts — latest website posts\n/facebook — latest Facebook Page posts\n/library — online library\n/services — youth services\n/contact — contact the center\n\n" +
       "<b>Administrators</b>\n/link CODE — securely connect your approved admin account\n/admin — admin tools (after linking)",
       { inline_keyboard: [[
         { text: "Website", url: SITE_URL },
