@@ -498,7 +498,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <p class="muted">Paste the design ID from its Canva link (the part after <code>/design/</code>). Exporting creates a downloadable file; it does not publish to Facebook.</p>
 <div class="row" style="flex-wrap:wrap;gap:10px"><input id="canvaDesignId" type="text" placeholder="Canva design ID (starts with D)" style="min-width:240px;flex:1"><select id="canvaExportFormat"><option value="png">PNG image</option><option value="jpg">JPG image</option><option value="pdf">PDF</option></select><button type="button" id="startCanvaExport">Start export</button></div>
 <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:14px"><input id="canvaExportJobId" type="text" placeholder="Export job ID" style="min-width:240px;flex:1"><button type="button" class="secondary" id="checkCanvaExport">Check export</button></div>
-<p id="canvaExportStatus" class="muted" role="status" aria-live="polite">No export started.</p><a id="canvaExportDownload" href="#" target="_blank" rel="noopener" hidden>Open exported file ↗</a>
+<p id="canvaExportStatus" class="muted" role="status" aria-live="polite">No export started.</p><a id="canvaExportDownload" href="#" target="_blank" rel="noopener" hidden>Open exported file ↗</a><div class="row" style="flex-wrap:wrap;gap:10px;margin-top:12px"><button type="button" id="storeCanvaExport" class="secondary" disabled>Prepare image for Metricool</button><span id="canvaMediaStatus" class="muted" role="status" aria-live="polite">Export a PNG or JPG first.</span></div><textarea id="canvaMediaUrl" readonly hidden rows="2" style="width:100%;margin-top:10px" aria-label="Temporary image URL for Metricool"></textarea>
 <p class="muted" style="font-size:12px;margin-top:16px">Only the website owner can use this integration. Canva access and refresh tokens remain encrypted on the server. Export links are temporary.</p>
 </div>
 </section>
@@ -783,11 +783,23 @@ $('checkCanvaExport')?.addEventListener('click',async()=>{
  try{
   const result=await callCanvaAction('export_status',{export_job_id:jobId});
   status.textContent='Export status: '+result.status+(result.error?' · '+result.error:'');
-  if(result.export_url){const link=$('canvaExportDownload');link.href=result.export_url;link.hidden=false;status.textContent='Export is ready. The download link is temporary.'}
+  if(result.export_url){const link=$('canvaExportDownload');link.href=result.export_url;link.hidden=false;status.textContent='Export is ready. The download link is temporary.';const prep=$('storeCanvaExport');prep.disabled=!['png','jpg'].includes($('canvaExportFormat').value);prep.dataset.exportUrl=result.export_url;$('canvaMediaStatus').textContent='Ready to transfer this image to private temporary storage.';$('canvaMediaUrl').hidden=true;$('canvaMediaUrl').value='';}
  }catch(error){status.textContent=error.message||'Could not check export.'}
  finally{button.disabled=false}
 });
 
+$('storeCanvaExport')?.addEventListener('click',async()=>{
+ const button=$('storeCanvaExport'),status=$('canvaMediaStatus'),url=button.dataset.exportUrl||'';
+ if(!url){status.textContent='Run and complete a PNG or JPG export first.';return}
+ button.disabled=true;status.textContent='Copying Canva export into private storage…';
+ try{
+  const result=await callCanvaAction('store_export',{export_url:url});
+  $('canvaMediaUrl').value=result.media_url;$('canvaMediaUrl').hidden=false;
+  status.textContent='Image prepared. Temporary link expires in 24 hours. Copy it and send it in this ChatGPT conversation to attach it to the Metricool draft.';
+  await logActivity('Prepared Canva image for Metricool','integration','Temporary campaign media');
+ }catch(error){status.textContent=error.message||'Could not prepare the image for Metricool.'}
+ finally{button.disabled=false}
+});
 function handleCanvaCallbackResult(){
  const params=new URLSearchParams(location.search),status=$('canvaConnectionStatus');
  if(!status)return;
