@@ -162,32 +162,27 @@ async function facebookPosts(chatId: string) {
     await send(chatId, "<b>Latest Facebook posts</b>\n\nNo recent public posts were returned by Facebook.");
     return;
   }
-  await send(chatId, "<b>Latest Facebook posts — " + html(result.page_name || "Youth of Tayitu") + "</b>\nShowing up to " + posts.length + " recent posts.");
-  for (const post of posts) {
+
+  // Send the feed in one message for speed. Telegram's HTML parser does not
+  // support <small>; use only supported tags so post delivery cannot fail.
+  const sections = posts.map((post: Record<string, unknown>) => {
     const message = String(post.message || "").trim();
     const date = post.created_time
-      ? new Date(post.created_time).toLocaleString("en-GB", { timeZone: "Africa/Addis_Ababa" })
+      ? new Date(String(post.created_time)).toLocaleString("en-GB", { timeZone: "Africa/Addis_Ababa" })
       : "Date unavailable";
-    const link = typeof post.permalink_url === "string" && /^https:\/\/(www\.)?facebook\.com\//i.test(post.permalink_url)
+    const link = typeof post.permalink_url === "string" && /^https:\/\/(www\\.)?facebook\\.com\//i.test(post.permalink_url)
       ? post.permalink_url : "";
-    const body = (message ? html(message.slice(0, 850)) : "<i>Photo update from the Facebook Page</i>") +
-      "\n\n<small>" + html(date) + "</small>" +
+    return (message ? html(message.slice(0, 620)) : "<i>Photo update from the Facebook Page</i>") +
+      "\n<i>" + html(date) + "</i>" +
       (link ? "\n<a href=\"" + html(link) + "\">View original Facebook post</a>" : "");
-    const photo = Array.isArray(post.image_urls) ? post.image_urls.find((url: unknown) =>
-      typeof url === "string" && /^https:\/\//i.test(url)
-    ) : null;
-    if (photo) {
-      try {
-        await telegram("sendPhoto", { chat_id: chatId, photo, caption: body.slice(0, 1000), parse_mode: "HTML" });
-        continue;
-      } catch (photoError) {
-        // Facebook image URLs are not always fetchable by Telegram. Preserve the post
-        // text and link rather than aborting the entire feed after the heading.
-        console.warn("Telegram could not send Facebook post photo; falling back to text:", (photoError as Error).message);
-      }
-    }
-    await send(chatId, body);
+  });
+  let feed = "<b>Latest Facebook posts — " + html(result.page_name || "Youth of Tayitu") + "</b>\n\n";
+  for (const section of sections) {
+    const candidate = feed + section + "\n\n";
+    if (candidate.length > 3900) break;
+    feed = candidate;
   }
+  await send(chatId, feed.trim());
 }
 
 async function linkedAdmin(telegramUserId: string, chatId: string) {
