@@ -66,6 +66,6 @@ $("exportCsv").onclick=()=>{const header=["Reader email","Phone","Book","Started
 $("categoryForm").onsubmit=async e=>{e.preventDefault();const name=$("categoryName").value.trim(),categorySlug=slug(name);const {error}=await client.from("library_categories").insert({name,slug:categorySlug,description:$("categoryDescription").value.trim(),sort_order:categories.length+1});if(error){status(error.message,"categoryStatus");return}$("categoryForm").reset();status("Category created.","categoryStatus");await loadCategories();};
 async function refreshAll(){await Promise.all([loadCategories(),loadBooks(),loadReports()]);}
 $("refreshAll").onclick=refreshAll;$("resetForm").onclick=resetForm;$("bookSearch").oninput=renderBooks;$("statusFilter").onchange=renderBooks;$("reportSearch").oninput=renderReports;$("periodFilter").onchange=renderReports;
-client.auth.getSession().then(({data})=>authorize(data.session?.user||null));client.auth.onAuthStateChange((_event,session)=>{if(session?.user)authorize(session.user)});
+client.auth.getSession().then(({data})=>authorize(data.session?.user||null));
 })();
 </script></body></html>
