@@ -399,8 +399,8 @@ function safeEqual(a: string, b: string) {
   return diff === 0;
 }
 async function telegramFeed(req: Request) {
-  const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!SERVICE_KEY || !safeEqual(bearer, SERVICE_KEY)) return json({ error: "Unauthorized internal request." }, 401);
+  const internalSecret = req.headers.get("x-youth-internal-secret") || "";
+  if (!SERVICE_KEY || !safeEqual(internalSecret, SERVICE_KEY)) return json({ error: "Unauthorized internal request." }, 401);
   try {
     const { data: connection, error } = await admin.rpc("facebook_connection_feed_token");
     if (error) throw new Error("Could not read the saved Facebook Page connection.");
