@@ -492,8 +492,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div class="panel">
 <h2>Connect your Canva account</h2>
 <p class="muted">This securely links Canva to the website using OAuth. Canva access and refresh tokens are encrypted before storage. This step does not publish anything to Facebook.</p>
-<div class="row"><button type="button" id="connectCanva">Connect Canva ↗</button><span id="canvaConnectionStatus" class="muted" role="status" aria-live="polite">Not connected yet.</span></div>
-<p class="muted" style="font-size:12px;margin-top:16px">Only the website owner can authorize this connection. You will be redirected to Canva to review and approve the requested design access.</p>
+<div class="row"><button type="button" id="connectCanva">Connect Canva ↗</button><button type="button" class="secondary" id="refreshCanvaStatus">Check connection</button><button type="button" class="secondary" id="refreshCanvaToken">Refresh authorization</button><span id="canvaConnectionStatus" class="muted" role="status" aria-live="polite">Checking saved connection…</span></div>
+<hr style="border:0;border-top:1px solid var(--line,#ddd);margin:22px 0">
+<h2>Export an existing Canva design</h2>
+<p class="muted">Paste the design ID from its Canva link (the part after <code>/design/</code>). Exporting creates a downloadable file; it does not publish to Facebook.</p>
+<div class="row" style="flex-wrap:wrap;gap:10px"><input id="canvaDesignId" type="text" placeholder="Canva design ID (starts with D)" style="min-width:240px;flex:1"><select id="canvaExportFormat"><option value="png">PNG image</option><option value="jpg">JPG image</option><option value="pdf">PDF</option></select><button type="button" id="startCanvaExport">Start export</button></div>
+<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:14px"><input id="canvaExportJobId" type="text" placeholder="Export job ID" style="min-width:240px;flex:1"><button type="button" class="secondary" id="checkCanvaExport">Check export</button></div>
+<p id="canvaExportStatus" class="muted" role="status" aria-live="polite">No export started.</p><a id="canvaExportDownload" href="#" target="_blank" rel="noopener" hidden>Open exported file ↗</a>
+<p class="muted" style="font-size:12px;margin-top:16px">Only the website owner can use this integration. Canva access and refresh tokens remain encrypted on the server. Export links are temporary.</p>
 </div>
 </section>
 <section class="page-view owner-only" id="page-activity" hidden>
@@ -703,7 +709,7 @@ async function loadActivityLogs(){
 }
 $('refreshActivity')?.addEventListener('click',loadActivityLogs);
 const categories=["Uncategorized","ሳይንስና ፈጠራ","በጎ ፈቃድ","የጤናና የምክር ድጋፍ","የህይወት ክህሎት","አመራርነት","ስራ ፈጠራና የቢዝነስ","ስፖርትና መዝናኛ","Social Media Content"];
-function showApp(user){currentUser=user;$('resetPasswordPanel').classList.add('hidden');$('login').classList.toggle('hidden',!!user);$('app').classList.toggle('hidden',!user);document.querySelectorAll('.owner-only').forEach(el=>{el.hidden=!isSuperAdmin()||(el.classList.contains('page-view')&&el.id!=='page-overview')});if(user){$('signedIn').textContent='Signed in: '+user.email;loadPosts();loadSiteContent();loadHomepageMedia();loadAdminUsers();loadFacebookConnectionStatus();loadAdminProfile();loadYouthLinks();loadPortalAnalytics();loadWebsiteHealth()}else{$('signedInAvatar').hidden=true;$('signedIn').textContent=''}}
+function showApp(user){currentUser=user;$('resetPasswordPanel').classList.add('hidden');$('login').classList.toggle('hidden',!!user);$('app').classList.toggle('hidden',!user);document.querySelectorAll('.owner-only').forEach(el=>{el.hidden=!isSuperAdmin()||(el.classList.contains('page-view')&&el.id!=='page-overview')});if(user){$('signedIn').textContent='Signed in: '+user.email;loadPosts();loadSiteContent();loadHomepageMedia();loadAdminUsers();loadFacebookConnectionStatus();loadCanvaConnectionStatus();loadAdminProfile();loadYouthLinks();loadPortalAnalytics();loadWebsiteHealth()}else{$('signedInAvatar').hidden=true;$('signedIn').textContent=''}}
 async function startCanvaConnection(){
  const button=$('connectCanva'),status=$('canvaConnectionStatus');
  if(!isSuperAdmin()){status.textContent='Only the website owner can connect Canva.';return}
@@ -728,6 +734,60 @@ async function startCanvaConnection(){
  }
 }
 $('connectCanva')?.addEventListener('click',startCanvaConnection);
+
+async function callCanvaAction(action,extra={}){
+ const {data,error}=await client.auth.getSession();
+ if(error||!data?.session?.access_token)throw new Error('Please sign in again to use the Canva connection.');
+ const response=await fetch('https://vroxuvzbnzfelyndchyl.supabase.co/functions/v1/canva-oauth',{
+  method:'POST',
+  headers:{'Content-Type':'application/json','Authorization':'Bearer '+data.session.access_token,'apikey':'sb_publishable_EAh6WbHkV-FRnSx6SjRUgw_ev0JMnZH'},
+  body:JSON.stringify({action,...extra})
+ });
+ const result=await response.json();
+ if(!response.ok)throw new Error(result.error||'Canva request failed.');
+ return result;
+}
+async function loadCanvaConnectionStatus(){
+ const status=$('canvaConnectionStatus');
+ if(!isSuperAdmin()||!status)return;
+ status.textContent='Checking saved Canva connection…';
+ try{
+  const result=await callCanvaAction('status');
+  status.textContent='Connected · authorization valid until '+new Date(result.expires_at).toLocaleString();
+ }catch(error){status.textContent=error.message||'Canva connection status could not be checked.'}
+}
+$('refreshCanvaStatus')?.addEventListener('click',loadCanvaConnectionStatus);
+$('refreshCanvaToken')?.addEventListener('click',async()=>{
+ const status=$('canvaConnectionStatus'),button=$('refreshCanvaToken');
+ button.disabled=true;status.textContent='Refreshing Canva authorization securely…';
+ try{const result=await callCanvaAction('refresh');status.textContent='Authorization refreshed · valid until '+new Date(result.expires_at).toLocaleString();message('Canva authorization refreshed.')}
+ catch(error){status.textContent=error.message||'Could not refresh Canva authorization.'}
+ finally{button.disabled=false}
+});
+$('startCanvaExport')?.addEventListener('click',async()=>{
+ const status=$('canvaExportStatus'),button=$('startCanvaExport');
+ const designId=$('canvaDesignId').value.trim(),format=$('canvaExportFormat').value;
+ $('canvaExportDownload').hidden=true;
+ button.disabled=true;status.textContent='Starting Canva export…';
+ try{
+  const result=await callCanvaAction('export_start',{design_id:designId,format});
+  $('canvaExportJobId').value=result.export_job_id;
+  status.textContent='Export job created ('+result.status+'). Select “Check export” to retrieve the file when ready.';
+ }catch(error){status.textContent=error.message||'Could not start export.'}
+ finally{button.disabled=false}
+});
+$('checkCanvaExport')?.addEventListener('click',async()=>{
+ const status=$('canvaExportStatus'),button=$('checkCanvaExport');
+ const jobId=$('canvaExportJobId').value.trim();
+ button.disabled=true;status.textContent='Checking export status…';$('canvaExportDownload').hidden=true;
+ try{
+  const result=await callCanvaAction('export_status',{export_job_id:jobId});
+  status.textContent='Export status: '+result.status+(result.error?' · '+result.error:'');
+  if(result.export_url){const link=$('canvaExportDownload');link.href=result.export_url;link.hidden=false;status.textContent='Export is ready. The download link is temporary.'}
+ }catch(error){status.textContent=error.message||'Could not check export.'}
+ finally{button.disabled=false}
+});
+
 function handleCanvaCallbackResult(){
  const params=new URLSearchParams(location.search),status=$('canvaConnectionStatus');
  if(!status)return;
