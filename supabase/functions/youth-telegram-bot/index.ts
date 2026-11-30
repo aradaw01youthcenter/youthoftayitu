@@ -185,6 +185,33 @@ async function facebookPosts(chatId: string) {
   await send(chatId, feed.trim());
 }
 
+
+async function importFacebookDraft(chatId: string, indexText: string) {
+  const index = Number(indexText);
+  if (!Number.isInteger(index) || index < 1 || index > 5) {
+    await send(chatId, "Choose a post number from 1 to 5. First send /facebook, then /importfb 1 (or another number).");
+    return;
+  }
+  const response = await fetch(FACEBOOK_FUNCTION_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "apikey": SERVICE_KEY, "x-youth-internal-secret": SERVICE_KEY },
+    body: JSON.stringify({ action: "telegram_import", index }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.error) throw new Error(String(result.error || "Could not create the Facebook draft."));
+  if (result.already_imported) {
+    await send(chatId, "That Facebook post is already in the website posts system. Open the dashboard to review it: " + SITE_URL + "/center-workspace/");
+    return;
+  }
+  await send(chatId,
+    "✅ <b>Facebook post saved as a website draft.</b>\n\n" +
+    "<b>" + html(result.post?.title || "Facebook post") + "</b>\n" +
+    "Category: Social Media Content\nStatus: Draft — not published\n\n" +
+    "Review and edit it in the website dashboard: " + SITE_URL + "/center-workspace/\n" +
+    "It will remain unpublished until an administrator publishes it."
+  );
+}
+
 async function linkedAdmin(telegramUserId: string, chatId: string) {
   const { data: link } = await admin.from("telegram_bot_links").select("*")
     .eq("telegram_user_id", telegramUserId).eq("chat_id", chatId).maybeSingle();
@@ -416,11 +443,12 @@ async function processMessage(message: Record<string, any>) {
   }
 
   const link = await linkedAdmin(telegramUserId, chatId);
-  if (["/admin", "/overview", "/recent", "/libraryadmin", "/drafts", "/campaigns", "/readers", "/activity"].includes(command)) {
+  if (["/admin", "/overview", "/recent", "/libraryadmin", "/drafts", "/campaigns", "/readers", "/activity", "/importfb"].includes(command)) {
     if (!link) {
       await send(chatId, "This command is for approved administrators. Sign in to the website dashboard and link your Telegram account using a one-time code.");
       return;
     }
+    if (command === "/importfb") { await importFacebookDraft(chatId, args[0] || ""); return; }
     if (command === "/overview") { await adminOverview(chatId); return; }
     if (command === "/recent") { await adminRecent(chatId); return; }
     if (command === "/drafts") { await adminDrafts(chatId); return; }
@@ -432,7 +460,7 @@ async function processMessage(message: Record<string, any>) {
       return;
     }
     await send(chatId,
-      "🔐 <b>Administrator menu</b>\n\n/overview — website and library summary\n/recent — recently updated posts\n/drafts — draft post queue\n/campaigns — recent campaign status\n/readers — aggregate library engagement\n/activity — owner-only admin activity\n/libraryadmin — open Library Admin\n\nFull website control center: " + SITE_URL + "/center-workspace/"
+      "🔐 <b>Administrator menu</b>\n\n/overview — website and library summary\n/recent — recently updated posts\n/drafts — draft post queue\n/campaigns — recent campaign status\n/readers — aggregate library engagement\n/activity — owner-only admin activity\n/importfb 1 — save a recent Facebook post as an unpublished draft\n/libraryadmin — open Library Admin\n\nFull website control center: " + SITE_URL + "/center-workspace/"
     );
     return;
   }
