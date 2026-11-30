@@ -119,7 +119,7 @@
     catch(e){$('mediaStatus').textContent='Could not load media: '+e.message}
   }
   let mediaPage=1;
-  const mediaPageSize=16;
+  const mediaPageSize=8;
   function renderMedia(){
     const q=($('mediaSearch').value||'').toLowerCase(),files=(window.ytMediaFiles||[]).filter(x=>x.path.toLowerCase().includes(q));
     const pageCount=Math.max(1,Math.ceil(files.length/mediaPageSize));
