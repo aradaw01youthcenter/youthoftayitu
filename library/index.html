@@ -161,6 +161,7 @@ async function heartbeat(active=true){
 }
 function startHeartbeat(){clearInterval(heartbeatTimer);lastActivity=Date.now();heartbeatTimer=setInterval(()=>heartbeat(true),20000);document.addEventListener("visibilitychange",onVisibility);}
 function onVisibility(){if(document.visibilityState==="hidden")heartbeat(false)}
+window.addEventListener("pagehide",()=>{if(sessionId)client.rpc("library_finish_reading_session",{p_session_id:sessionId,p_position:readerPosition,p_active:false});});
 async function closeReader(){
  clearInterval(heartbeatTimer);document.removeEventListener("visibilitychange",onVisibility);
  if(sessionId){await client.rpc("library_finish_reading_session",{p_session_id:sessionId,p_position:readerPosition,p_active:document.visibilityState==="visible"&&Date.now()-lastActivity<60000});sessionId=null}
