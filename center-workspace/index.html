@@ -1236,8 +1236,7 @@ const images=currentImages.concat(uploaded),payload={title,slug:id?undefined:slu
 if(status==='scheduled'){const v=$('scheduledAt').value;if(!v||new Date(v)<=new Date()){message('Choose a future date and time for the scheduled post.');return}payload.published_at=new Date(v).toISOString()}else if(status==='draft'){payload.published_at=null}else{payload.published_at=new Date().toISOString()}if(status==='scheduled'){const v=$('scheduledAt').value;if(!v||new Date(v)<=new Date()){message('Choose a future date and time for the scheduled post.');return}payload.published_at=new Date(v).toISOString()}else if(status==='draft'){payload.published_at=null}else{payload.published_at=new Date().toISOString()}const result=id?await client.from('posts').update(payload).eq('id',id):await client.from('posts').insert(payload);if(result.error){message(result.error.message);return}await logActivity(id?'Updated post':'Created post','post',title,{status,category:$('category').value});message('Post saved successfully.');clearForm();await loadPosts();showPage('posts')});
 async function deletePost(id){if(!confirm('Delete this post? This cannot be undone.'))return;const {error}=await client.from('posts').delete().eq('id',id);if(!error){const deleted=allPosts.find(p=>p.id===id);await logActivity('Deleted post','post',deleted?.title||String(id))}message(error?error.message:'Post deleted.');await loadPosts()}
 refresh();
-</script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script><script src="/admin/enhancements.js" defer>
-const campaignStages=[
+</script><script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js">const campaignStages=[
  ['brief','Brief created'],['content_ready','Copy ready'],['design_ready','Canva design ready'],['awaiting_chatgpt_approval','Awaiting ChatGPT approval'],['approved','Approved in ChatGPT'],['metricool_draft','Metricool draft saved'],['scheduled','Scheduled'],['published','Published'],['paused','Paused']
 ];
 function campaignStageLabel(v){return campaignStages.find(x=>x[0]===v)?.[1]||v}
@@ -1277,4 +1276,4 @@ $('campaignForm')?.addEventListener('submit',async e=>{
 });
 $('refreshCampaigns')?.addEventListener('click',loadCampaigns);
 
-</script></body></html>
+</script><script src="/admin/enhancements.js" defer></script></body></html>
