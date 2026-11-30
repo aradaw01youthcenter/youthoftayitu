@@ -9,6 +9,7 @@ const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
 const WEBHOOK_SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") || "";
 const SITE_URL = "https://youthoftayitu.vercel.app";
 const FUNCTION_URL = PROJECT_URL + "/functions/v1/youth-telegram-bot";
+const FACEBOOK_FUNCTION_URL = PROJECT_URL + "/functions/v1/facebook-oauth";
 
 const admin = createClient(PROJECT_URL, SERVICE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
@@ -140,6 +141,49 @@ async function send(chatId: string | number, text: string, replyMarkup?: unknown
     ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
   });
 }
+async function facebookPosts(chatId: string) {
+  if (!SERVICE_KEY || !PUBLIC_KEY) throw new Error("Facebook feed connection is not configured for Telegram.");
+  const response = await fetch(FACEBOOK_FUNCTION_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + SERVICE_KEY, "apikey": PUBLIC_KEY },
+    body: JSON.stringify({ action: "telegram_feed" }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.error) {
+    const reason = String(result.error || "Facebook could not return the Page feed.");
+    if (/no facebook page is connected/i.test(reason)) {
+      await send(chatId, "The Youth of Tayitu Facebook Page is not connected yet. Please connect it from the website admin dashboard.");
+      return;
+    }
+    throw new Error(reason);
+  }
+  const posts = Array.isArray(result.posts) ? result.posts.slice(0, 5) : [];
+  if (!posts.length) {
+    await send(chatId, "<b>Latest Facebook posts</b>\n\nNo recent public posts were returned by Facebook.");
+    return;
+  }
+  await send(chatId, "<b>Latest Facebook posts — " + html(result.page_name || "Youth of Tayitu") + "</b>\nShowing up to " + posts.length + " recent posts.");
+  for (const post of posts) {
+    const message = String(post.message || "").trim();
+    const date = post.created_time
+      ? new Date(post.created_time).toLocaleString("en-GB", { timeZone: "Africa/Addis_Ababa" })
+      : "Date unavailable";
+    const link = typeof post.permalink_url === "string" && /^https:\/\/(www\.)?facebook\.com\//i.test(post.permalink_url)
+      ? post.permalink_url : "";
+    const body = (message ? html(message.slice(0, 850)) : "<i>Photo update from the Facebook Page</i>") +
+      "\n\n<small>" + html(date) + "</small>" +
+      (link ? "\n<a href=\"" + html(link) + "\">View original Facebook post</a>" : "");
+    const photo = Array.isArray(post.image_urls) ? post.image_urls.find((url: unknown) =>
+      typeof url === "string" && /^https:\/\//i.test(url)
+    ) : null;
+    if (photo) {
+      await telegram("sendPhoto", { chat_id: chatId, photo, caption: body.slice(0, 1000), parse_mode: "HTML" });
+    } else {
+      await send(chatId, body);
+    }
+  }
+}
+
 async function linkedAdmin(telegramUserId: string, chatId: string) {
   const { data: link } = await admin.from("telegram_bot_links").select("*")
     .eq("telegram_user_id", telegramUserId).eq("chat_id", chatId).maybeSingle();
@@ -345,7 +389,7 @@ async function processMessage(message: Record<string, any>) {
     await send(chatId,
       "👋 <b>Welcome to Youth of Tayitu!</b>\n\n" +
       "ወጣቶችን በእውቀት፣ በክህሎትና በእድል እናበረታታለን።\n\n" +
-      "<b>Public services</b>\n/posts — latest news and posts\n/library — online library\n/services — youth services\n/contact — contact the center\n\n" +
+      "<b>Public services</b>\n/posts — latest website posts\n/facebook — latest Facebook Page posts\n/library — online library\n/services — youth services\n/contact — contact the center\n\n" +
       "<b>Administrators</b>\n/link CODE — securely connect your approved admin account\n/admin — admin tools (after linking)",
       { inline_keyboard: [[
         { text: "Website", url: SITE_URL },
@@ -355,6 +399,7 @@ async function processMessage(message: Record<string, any>) {
     return;
   }
   if (command === "/posts") { await publicPosts(chatId, args.join(" ")); return; }
+  if (command === "/facebook") { await facebookPosts(chatId); return; }
   if (command === "/categories") { await publicCategories(chatId); return; }
   if (command === "/library") {
     await send(chatId, "📚 <b>Youth of Tayitu Online Library</b>\nBrowse and read available books. Guest reading is supported on the website, so visitors can start without providing an email or phone number.\n\n" + SITE_URL + "/library/");

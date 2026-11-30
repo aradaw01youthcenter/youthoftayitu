@@ -391,6 +391,37 @@ async function syncFacebookPosts(req: Request) {
     return json({ error: (e as Error).message || "Could not synchronize Facebook posts." }, 400);
   }
 }
+function safeEqual(a: string, b: string) {
+  const aa = new TextEncoder().encode(a), bb = new TextEncoder().encode(b);
+  if (aa.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < aa.length; i++) diff |= aa[i] ^ bb[i];
+  return diff === 0;
+}
+async function telegramFeed(req: Request) {
+  const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!SERVICE_KEY || !safeEqual(bearer, SERVICE_KEY)) return json({ error: "Unauthorized internal request." }, 401);
+  try {
+    const { data: connection, error } = await admin.rpc("facebook_connection_feed_token");
+    if (error) throw new Error("Could not read the saved Facebook Page connection.");
+    if (!connection?.connected || !connection?.encrypted_page_token) return json({ error: "No Facebook Page is connected yet." }, 404);
+    const pageToken = await decrypt(connection.encrypted_page_token);
+    const feed = await graph(connection.page_id + "/posts", {
+      fields: "id,message,created_time,updated_time,permalink_url,full_picture,attachments{media_type,media,url,subattachments}",
+      limit: "5", access_token: pageToken,
+    });
+    const posts = (feed.data || []).map((p: any) => ({
+      id: String(p.id || ""), message: String(p.message || ""),
+      created_time: p.created_time || null, permalink_url: p.permalink_url || null,
+      image_urls: collectFacebookImageUrls(p),
+    }));
+    return json({ connected: true, page_name: connection.page_name, posts });
+  } catch (e) {
+    console.error("Telegram Facebook feed request failed:", e);
+    return json({ error: (e as Error).message || "Could not load Facebook posts." }, 400);
+  }
+}
+
 async function pageFeed(req: Request) {
   try {
     await ownerForRequest(req);
@@ -468,6 +499,7 @@ Deno.serve(async (req) => {
       const body = await req.json();
       if (body.action === "start") return await start(req);
       if (body.action === "status") return await connectionStatus(req);
+      if (body.action === "telegram_feed") return await telegramFeed(req);
       if (body.action === "feed") return await pageFeed(req);
       if (body.action === "import") return await importFacebookPost(req, body);
       if (body.action === "sync") return await syncFacebookPosts(req);
