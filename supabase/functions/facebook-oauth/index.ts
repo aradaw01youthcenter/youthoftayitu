@@ -399,7 +399,7 @@ function safeEqual(a: string, b: string) {
   return diff === 0;
 }
 async function telegramFeed(req: Request) {
-  const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!SERVICE_KEY || !safeEqual(bearer, SERVICE_KEY)) return json({ error: "Unauthorized internal request." }, 401);
   try {
     const { data: connection, error } = await admin.rpc("facebook_connection_feed_token");
