@@ -961,7 +961,8 @@ function showPage(page){
  document.querySelectorAll('.dash-nav[data-page]').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
  window.scrollTo({top:0,behavior:'smooth'});
  if(page==='posts')renderPosts();
- if(page==='activity'&&isSuperAdmin())loadActivityLogs();\n if(page==='campaigns'&&isSuperAdmin())loadCampaigns();
+ if(page==='activity'&&isSuperAdmin())loadActivityLogs();
+ if(page==='campaigns'&&isSuperAdmin())loadCampaigns();
  if(page==='canva'&&isSuperAdmin())handleCanvaCallbackResult();
   if(page==='profile')loadAdminProfile();
   if(page==='youth-links')loadYouthLinks();
