@@ -540,6 +540,31 @@ a{color:#16845B}
 #page-activity #activityList>*{border:1px solid #E8EDF2;border-radius:12px;padding:14px;background:#fff}
 @media(max-width:900px){#postGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.post-tools{grid-template-columns:1fr 1fr}.post-tools input{grid-column:1/-1}}
 @media(max-width:680px){.page-heading{flex-direction:column;align-items:stretch}.page-heading>button,.page-heading>.row{width:100%}.page-heading>.row button{flex:1}#postGrid{grid-template-columns:1fr}.post-card-cover{height:205px}.post-tools{grid-template-columns:1fr}.post-tools input{grid-column:auto}#postForm,#youthLinkForm,#campaignForm{grid-template-columns:1fr}#postForm>#title,#postForm>#category,#youthLinkForm>#youthLinkTitle,#youthLinkForm>#youthLinkOrganization,#youthLinkForm>#youthLinkCategory,#youthLinkForm>#youthLinkOrder{grid-column:1/-1}#page-profile .profile-layout{grid-template-columns:1fr;gap:18px}#page-profile .profile-layout>div:first-child{display:grid;grid-template-columns:112px 1fr;gap:8px 15px;align-items:center}#page-profile .profile-avatar{grid-row:span 3;width:104px;height:104px}#page-photos .content-group{padding:15px}#page-media .admin-toolbar{align-items:stretch;flex-direction:column}#page-media .admin-toolbar>*{width:100%}#page-canva>.panel>.row{align-items:stretch;flex-direction:column}#page-canva>.panel>.row>*{width:100%}#page-campaigns .campaign-card{padding:16px}}
+</style><style id="yot-photo-media-controls">
+#page-photos .photo-group-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 17px;margin:18px 0 22px;background:#F4F7FA;border:1px solid #E4EAF0;border-radius:14px}
+#page-photos .photo-group-toolbar strong{display:block;color:#13243b;font-size:13px}
+#page-photos .photo-group-toolbar span{display:block;color:#728096;font-size:11px;margin-top:2px}
+#page-photos .photo-group-actions{display:flex;gap:8px;flex-wrap:wrap}
+#page-photos .photo-group-actions button,#page-photos .photo-group-toggle{margin:0;padding:9px 13px;font-size:12px}
+#page-photos .content-group-head{display:flex;align-items:center}
+#page-photos .content-group-head>div:nth-child(2){flex:1;min-width:0}
+#page-photos .content-group-body[hidden]{display:none!important}
+#page-photos .content-group.is-collapsed{padding-bottom:13px}
+#page-photos .photo-group-toggle{flex-shrink:0}
+#page-media .media-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:17px}
+#page-media .media-item{min-width:0;overflow:hidden;background:#fff;border:1px solid #E5EAF0;border-radius:15px;padding:10px}
+#page-media .media-item img{display:block;width:100%;height:clamp(110px,12vw,170px);object-fit:cover;border-radius:10px;background:#F1F4F7}
+#page-media .media-meta{font-size:11px;line-height:1.45;color:#66758A;overflow-wrap:anywhere;margin:9px 2px;min-height:32px}
+#page-media .media-item button{margin:0;width:100%;font-size:11px;padding:8px}
+#page-media .media-pagination{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid #E8EDF2}
+#page-media .media-page-summary{font-size:12px;color:#728096}
+#page-media .media-page-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#page-media .media-page-controls button{margin:0;min-width:38px;padding:9px 11px;font-size:12px}
+#page-media .media-page-controls button.active{background:#16845B;color:#fff}
+#page-media .media-page-controls button:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+@media(max-width:900px){#page-media .media-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){#page-media .media-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#page-photos .photo-group-toolbar{align-items:stretch;flex-direction:column}#page-photos .photo-group-actions button{flex:1}}
+@media(max-width:390px){#page-media .media-grid{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 <h1>Youth of Tayitu — Posts Admin</h1><p class="muted">Create posts, choose a category and add multiple photos.</p>
 <div id="login" class="panel"><h2>Administrator sign-in</h2><form id="loginForm"><label for="email">Administrator email</label><input id="email" type="email" value="aradaw01youthcenter@gmail.com" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" required><button type="submit">Sign in</button></form><button type="button" id="forgotPassword" class="secondary">Forgot password?</button><p class="muted">Sign in securely using your administrator email and password.</p></div><div id="resetPasswordPanel" class="panel hidden"><h2>Set a new password</h2><p class="muted">Choose a new password for your administrator account.</p><form id="resetPasswordForm"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required><button type="submit">Save new password</button></form><button type="button" id="backToLogin" class="secondary">Back to sign in</button></div>
