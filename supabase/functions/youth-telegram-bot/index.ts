@@ -371,6 +371,98 @@ async function adminDrafts(chatId: string) {
     "\n\nReview and edit drafts in the website dashboard: " + SITE_URL + "/center-workspace/");
 }
 
+async function requestCampaignImage(chatId: string, telegramUserId: string, link: Record<string, any>, campaignIdOrLatest: string) {
+  if (link.admin_role !== "owner") {
+    await send(chatId, "Only the linked website owner can upload campaign images.");
+    return;
+  }
+  let query = admin.from("campaign_workflows").select("id,name,status").limit(1);
+  if (campaignIdOrLatest && campaignIdOrLatest.toLowerCase() !== "latest") {
+    if (!/^[0-9a-f-]{36}$/i.test(campaignIdOrLatest)) {
+      await send(chatId, "Use /campaignimage latest or /campaignimage CAMPAIGN_ID.");
+      return;
+    }
+    query = query.eq("id", campaignIdOrLatest);
+  } else {
+    query = query.in("status", ["approved", "design_ready", "awaiting_chatgpt_approval"])
+      .order("updated_at", { ascending: false });
+  }
+  const { data: campaign, error } = await query.maybeSingle();
+  if (error) throw error;
+  if (!campaign) {
+    await send(chatId, "I couldn't find that campaign. Use /campaigns to check campaign records.");
+    return;
+  }
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+  const { error: pendingError } = await admin.from("telegram_campaign_image_uploads").upsert({
+    telegram_user_id: telegramUserId,
+    chat_id: chatId,
+    campaign_id: campaign.id,
+    requested_by: link.supabase_user_id,
+    created_at: new Date().toISOString(),
+    expires_at: expiresAt,
+  }, { onConflict: "telegram_user_id" });
+  if (pendingError) throw pendingError;
+  await send(chatId,
+    "🖼 <b>Image upload ready</b>\n\nCampaign: <b>" + html(campaign.name || "Campaign") + "</b>\n" +
+    "Send the finished campaign image as a photo or image document in the next 15 minutes.\n" +
+    "Accepted formats: JPEG or PNG. Maximum size: 10 MB.\n\n" +
+    "The image will be attached to this campaign; it will not publish anything."
+  );
+}
+async function receiveCampaignImage(message: Record<string, any>, link: Record<string, any>) {
+  const chatId = String(message.chat?.id || "");
+  const telegramUserId = String(message.from?.id || "");
+  if (!chatId || !telegramUserId || link.admin_role !== "owner") return false;
+  const { data: pending, error } = await admin.from("telegram_campaign_image_uploads")
+    .select("campaign_id,chat_id,requested_by,expires_at")
+    .eq("telegram_user_id", telegramUserId).maybeSingle();
+  if (error) throw error;
+  if (!pending || pending.chat_id !== chatId || pending.requested_by !== link.supabase_user_id) return false;
+  if (new Date(pending.expires_at).getTime() < Date.now()) {
+    await admin.from("telegram_campaign_image_uploads").delete().eq("telegram_user_id", telegramUserId);
+    await send(chatId, "That image upload request expired. Start again with /campaignimage latest.");
+    return true;
+  }
+  const photos = Array.isArray(message.photo) ? message.photo : [];
+  const document = message.document && /^image\/(jpeg|png)$/i.test(String(message.document.mime_type || ""));
+  const selected = photos.length ? photos[photos.length - 1] : document ? message.document : null;
+  if (!selected) {
+    await send(chatId, "Please send a JPEG or PNG image. The upload request is still active.");
+    return true;
+  }
+  if (Number(selected.file_size || 0) > 10 * 1024 * 1024) {
+    await send(chatId, "That image is larger than 10 MB. Please send a smaller JPEG or PNG.");
+    return true;
+  }
+  const fileInfo = await telegram("getFile", { file_id: selected.file_id });
+  const filePath = String(fileInfo.file_path || "");
+  if (!filePath || !/\.(jpg|jpeg|png)$/i.test(filePath)) throw new Error("Telegram returned an unsupported image file.");
+  const mimeType = /\.png$/i.test(filePath) ? "image/png" : "image/jpeg";
+  const extension = mimeType === "image/png" ? "png" : "jpg";
+  const download = await fetch("https://api.telegram.org/file/bot" + BOT_TOKEN + "/" + filePath);
+  if (!download.ok) throw new Error("Could not download the image from Telegram.");
+  const bytes = new Uint8Array(await download.arrayBuffer());
+  if (!bytes.length || bytes.length > 10 * 1024 * 1024) throw new Error("Image must be smaller than 10 MB.");
+  const objectPath = "campaigns/" + pending.campaign_id + "/" + crypto.randomUUID() + "." + extension;
+  const { error: uploadError } = await admin.storage.from("post-images").upload(objectPath, bytes, {
+    contentType: mimeType, upsert: false, cacheControl: "3600",
+  });
+  if (uploadError) throw uploadError;
+  const { data: publicData } = admin.storage.from("post-images").getPublicUrl(objectPath);
+  const publicUrl = publicData.publicUrl;
+  const { data: updated, error: updateError } = await admin.from("campaign_workflows")
+    .update({ media_url: publicUrl, updated_at: new Date().toISOString() })
+    .eq("id", pending.campaign_id).select("id,name,status").maybeSingle();
+  if (updateError || !updated) throw updateError || new Error("Campaign was not found after image upload.");
+  await admin.from("telegram_campaign_image_uploads").delete().eq("telegram_user_id", telegramUserId);
+  await send(chatId,
+    "✅ <b>Campaign image uploaded successfully.</b>\n\n<b>" + html(updated.name || "Campaign") + "</b>\n" +
+    "The image is saved and attached to this campaign. Status: <b>" + html(updated.status) + "</b>.\n" +
+    "Nothing has been published. You can review the campaign with /campaigns."
+  );
+  return true;
+}
 async function campaignApprovals(chatId: string, link: Record<string, any>) {
   if (link.admin_role !== "owner") {
     await send(chatId, "Campaign approvals are available to the website owner only.");
@@ -413,17 +505,20 @@ async function campaignApprovals(chatId: string, link: Record<string, any>) {
       designUrl ? "\n\n<a href=\"" + html(designUrl) + "\">Open editable Canva design</a>" : "\n\n<i>Canva design link not available.</i>",
     ].filter(Boolean);
     await send(chatId, lines.join("\n"), {
-      inline_keyboard: [[
-        { text: "✅ Approve", callback_data: "campaign:approve:" + campaign.id },
-        { text: "❌ Reject", callback_data: "campaign:reject:" + campaign.id },
-      ]],
+      inline_keyboard: [
+        [{ text: "🖼 Upload image", callback_data: "campaign:image:" + campaign.id }],
+        [
+          { text: "✅ Approve", callback_data: "campaign:approve:" + campaign.id },
+          { text: "❌ Reject", callback_data: "campaign:reject:" + campaign.id },
+        ],
+      ],
     });
   }
 }
 async function processCampaignDecision(query: Record<string, any>) {
   const callbackId = String(query.id || "");
   const data = String(query.data || "");
-  const match = data.match(/^campaign:(approve|reject):([0-9a-f-]{36})$/i);
+  const match = data.match(/^campaign:(approve|reject|image):([0-9a-f-]{36})$/i);
   const chatId = String(query.message?.chat?.id || "");
   const telegramUserId = String(query.from?.id || "");
   if (!callbackId) return;
@@ -438,6 +533,11 @@ async function processCampaignDecision(query: Record<string, any>) {
   }
   const decision = match[1].toLowerCase();
   const campaignId = match[2];
+  if (decision === "image") {
+    await telegram("answerCallbackQuery", { callback_query_id: callbackId, text: "Send the campaign image in this chat." });
+    await requestCampaignImage(chatId, telegramUserId, link, campaignId);
+    return;
+  }
   const nextStatus = decision === "approve" ? "approved" : "rejected";
   const now = new Date().toISOString();
   const { data: updated, error } = await admin.from("campaign_workflows")
@@ -527,7 +627,13 @@ async function processMessage(message: Record<string, any>) {
   const from = message.from || {};
   const telegramUserId = String(from.id || "");
   const text = String(message.text || "").trim();
-  if (!chatId || !telegramUserId || !text) return;
+  if (!chatId || !telegramUserId) return;
+  const link = await linkedAdmin(telegramUserId, chatId);
+  if (message.photo || message.document) {
+    if (link && await receiveCampaignImage(message, link)) return;
+    return;
+  }
+  if (!text) return;
   const command = text.split(/\s+/)[0].split("@")[0].toLowerCase();
   const args = text.split(/\s+/).slice(1);
 
@@ -568,7 +674,14 @@ async function processMessage(message: Record<string, any>) {
     return;
   }
 
-  const link = await linkedAdmin(telegramUserId, chatId);
+  if (command === "/campaignimage") {
+    if (!link) {
+      await send(chatId, "This command is for linked administrators.");
+      return;
+    }
+    await requestCampaignImage(chatId, telegramUserId, link, args[0] || "latest");
+    return;
+  }
   if (["/admin", "/overview", "/recent", "/libraryadmin", "/drafts", "/campaigns", "/readers", "/activity", "/importfb", "/approvals"].includes(command)) {
     if (!link) {
       await send(chatId, "This command is for approved administrators. Sign in to the website dashboard and link your Telegram account using a one-time code.");
@@ -587,7 +700,7 @@ async function processMessage(message: Record<string, any>) {
       return;
     }
     await send(chatId,
-      "🔐 <b>Administrator menu</b>\n\n/overview — website and library summary\n/recent — recently updated posts\n/drafts — draft post queue\n/campaigns — recent campaign status\n/approvals — review campaign designs and decide here\n/readers — aggregate library engagement\n/activity — owner-only admin activity\n/importfb 1 — save a recent Facebook post as an unpublished draft\n/libraryadmin — open Library Admin\n\nFull website control center: " + SITE_URL + "/center-workspace/"
+      "🔐 <b>Administrator menu</b>\n\n/overview — website and library summary\n/recent — recently updated posts\n/drafts — draft post queue\n/campaigns — recent campaign status\n/approvals — review campaign designs and decide here\n/campaignimage latest — attach an image to the latest campaign\n/readers — aggregate library engagement\n/activity — owner-only admin activity\n/importfb 1 — save a recent Facebook post as an unpublished draft\n/libraryadmin — open Library Admin\n\nFull website control center: " + SITE_URL + "/center-workspace/"
     );
     return;
   }
