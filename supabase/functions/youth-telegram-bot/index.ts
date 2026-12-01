@@ -219,16 +219,16 @@ async function importFacebookDraft(chatId: string, indexText: string) {
   }
   const imageCount = Number(result.image_count) || 0;
   const imageNote = imageCount
-    ? "\\nPhotos copied to the website: <b>" + imageCount + "</b>"
-    : "\\nNo photos were copied; you can add images from the dashboard.";
+    ? "\nPhotos copied to the website: <b>" + imageCount + "</b>"
+    : "\nNo photos were copied; you can add images from the dashboard.";
   const warningNote = Array.isArray(result.image_warnings) && result.image_warnings.length
-    ? "\\nSome photos could not be copied (" + result.image_warnings.length + "). Please review the draft."
+    ? "\nSome photos could not be copied (" + result.image_warnings.length + "). Please review the draft."
     : "";
   await send(chatId,
-    "✅ <b>Facebook post saved as a website draft.</b>\\n\\n" +
-    "<b>" + html(result.post?.title || "Facebook post") + "</b>\\n" +
-    "Category: Social Media Content\\nStatus: Draft — not published" + imageNote + warningNote + "\\n\\n" +
-    "Review and edit it in the website dashboard: " + SITE_URL + "/center-workspace/\\n" +
+    "✅ <b>Facebook post saved as a website draft.</b>\n\n" +
+    "<b>" + html(result.post?.title || "Facebook post") + "</b>\n" +
+    "Category: Social Media Content\nStatus: Draft — not published" + imageNote + warningNote + "\n\n" +
+    "Review and edit it in the website dashboard: " + SITE_URL + "/center-workspace/\n" +
     "It will remain unpublished until an administrator publishes it."
   );
 }
