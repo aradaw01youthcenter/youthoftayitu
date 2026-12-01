@@ -474,7 +474,8 @@ async function processCampaignDecision(query: Record<string, any>) {
     : "❌ <b>Campaign rejected.</b> It will not be sent for publishing.";
   await send(chatId, label + "\n\n<b>" + html(updated.name || "Campaign") + "</b>");
 }
-\nasync function adminCampaigns(chatId: string) {
+
+async function adminCampaigns(chatId: string) {
   const { data, error } = await admin.from("campaign_workflows")
     .select("name,status,platform,scheduled_at,published_at,updated_at")
     .order("updated_at", { ascending: false }).limit(8);
@@ -573,7 +574,8 @@ async function processMessage(message: Record<string, any>) {
       await send(chatId, "This command is for approved administrators. Sign in to the website dashboard and link your Telegram account using a one-time code.");
       return;
     }
-    if (command === "/importfb") { await importFacebookDraft(chatId, args[0] || ""); return; }\n    if (command === "/approvals") { await campaignApprovals(chatId, link); return; }
+    if (command === "/importfb") { await importFacebookDraft(chatId, args[0] || ""); return; }
+    if (command === "/approvals") { await campaignApprovals(chatId, link); return; }
     if (command === "/overview") { await adminOverview(chatId); return; }
     if (command === "/recent") { await adminRecent(chatId); return; }
     if (command === "/drafts") { await adminDrafts(chatId); return; }
@@ -611,7 +613,8 @@ async function handleWebhook(req: Request) {
     }).eq("update_id", updateId);
   }
   try {
-    if (update.message) await processMessage(update.message);\n    if (update.callback_query) await processCampaignDecision(update.callback_query);
+    if (update.message) await processMessage(update.message);
+    if (update.callback_query) await processCampaignDecision(update.callback_query);
     await admin.from("telegram_bot_updates").update({
       status: "done", processed_at: new Date().toISOString(),
     }).eq("update_id", updateId);
