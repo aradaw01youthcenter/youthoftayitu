@@ -214,7 +214,7 @@ async function importFacebookDraft(chatId: string, indexText: string) {
       result.review_url || SITE_URL + "/center-workspace/",
       post.social_url ? "Original Facebook post: " + post.social_url : "",
     ].filter(Boolean);
-    await send(chatId, lines.join("\\n"));
+    await send(chatId, lines.join("\n"));
     return;
   }
   await send(chatId,
