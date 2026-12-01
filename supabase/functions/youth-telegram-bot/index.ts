@@ -390,7 +390,7 @@ async function campaignApprovals(chatId: string, link: Record<string, any>) {
     const caption = String(content.caption || content.text || "").trim();
     const hashtags = String(content.hashtags || "").trim();
     const designUrl = typeof campaign.canva_design_url === "string" &&
-      /^https:\/\/(www\\.)?canva\\.(com|link)\//i.test(campaign.canva_design_url)
+      /^https:\/\/(www\.)?canva\.(com|link)\//i.test(campaign.canva_design_url)
       ? campaign.canva_design_url : "";
     const lines = [
       "🎨 <b>" + html(campaign.name || "Untitled campaign") + "</b>",
@@ -575,7 +575,7 @@ async function processMessage(message: Record<string, any>) {
       return;
     }
     await send(chatId,
-      "🔐 <b>Administrator menu</b>\n\n/overview — website and library summary\n/recent — recently updated posts\n/drafts — draft post queue\n/campaigns — recent campaign status\n/readers — aggregate library engagement\n/activity — owner-only admin activity\n/importfb 1 — save a recent Facebook post as an unpublished draft\n/libraryadmin — open Library Admin\n\nFull website control center: " + SITE_URL + "/center-workspace/"
+      "🔐 <b>Administrator menu</b>\n\n/overview — website and library summary\n/recent — recently updated posts\n/drafts — draft post queue\n/campaigns — recent campaign status\n/approvals — review campaign designs and decide here\n/readers — aggregate library engagement\n/activity — owner-only admin activity\n/importfb 1 — save a recent Facebook post as an unpublished draft\n/libraryadmin — open Library Admin\n\nFull website control center: " + SITE_URL + "/center-workspace/"
     );
     return;
   }
