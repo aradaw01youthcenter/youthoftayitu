@@ -200,7 +200,21 @@ async function importFacebookDraft(chatId: string, indexText: string) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.error) throw new Error(String(result.error || "Could not create the Facebook draft."));
   if (result.already_imported) {
-    await send(chatId, "That Facebook post is already in the website posts system. Open the dashboard to review it: " + SITE_URL + "/center-workspace/");
+    const post = result.post || {};
+    const status = String(post.status || "unknown").toLowerCase();
+    const statusLabel = status === "published" ? "Published" : status === "draft" ? "Draft — not published" : status;
+    const lines = [
+      "ℹ️ <b>This Facebook post is already in your website posts.</b>",
+      "",
+      "<b>" + html(post.title || "Facebook post") + "</b>",
+      "Website status: <b>" + html(statusLabel) + "</b>",
+      post.created_at ? "Added: " + html(new Date(post.created_at).toLocaleDateString("en-GB", { timeZone: "Africa/Addis_Ababa" })) : "",
+      "",
+      "Find this exact title under <b>Existing Posts</b> in the admin dashboard:",
+      result.review_url || SITE_URL + "/center-workspace/",
+      post.social_url ? "Original Facebook post: " + post.social_url : "",
+    ].filter(Boolean);
+    await send(chatId, lines.join("\n"));
     return;
   }
   await send(chatId,

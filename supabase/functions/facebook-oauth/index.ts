@@ -415,9 +415,9 @@ async function telegramImportDraft(req: Request, body: any) {
     const selected = (feed.data || [])[index - 1];
     if (!selected?.id) throw new Error("That post is no longer in the five most recent Facebook posts. Send /facebook again and choose a current number.");
     const postId = String(selected.id);
-    const existing = await admin.from("posts").select("id,title,status").eq("facebook_post_id", postId).maybeSingle();
+    const existing = await admin.from("posts").select("id,title,status,created_at,published_at,social_url").eq("facebook_post_id", postId).maybeSingle();
     if (existing.error) throw new Error("Could not check whether this Facebook post was already imported.");
-    if (existing.data) return json({ ok: true, already_imported: true, post: existing.data });
+    if (existing.data) return json({ ok: true, already_imported: true, post: existing.data, review_url: (Deno.env.get("SITE_URL") || "https://youthoftayitu.vercel.app") + "/center-workspace/?post=" + encodeURIComponent(existing.data.id) });
     const post = await getFacebookPost(connection, pageToken, postId);
     const message = String(post.message || "").trim();
     const title = facebookPostTitle(message, post.created_time || null);

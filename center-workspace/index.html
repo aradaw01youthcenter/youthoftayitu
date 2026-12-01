@@ -1573,6 +1573,18 @@ async function loadPosts(){
  const categorySelect=$('postCategoryFilter');
  if(categorySelect)categorySelect.innerHTML='<option value="all">All categories</option>'+categories.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(c)+'</option>').join('');
  renderPosts();renderDashboardCharts();
+ const requestedPostId=new URLSearchParams(window.location.search).get('post');
+ if(requestedPostId){
+  const requestedPost=allPosts.find(p=>p.id===requestedPostId);
+  if(requestedPost){
+   editPost(requestedPost);
+   window.history.replaceState({},'',window.location.pathname);
+  }else{
+   showPage('posts');
+   message('The requested post could not be found. Check Existing Posts.');
+   window.history.replaceState({},'',window.location.pathname);
+  }
+ }
 }
 function renderPosts(){
  const q=($('postSearch')?.value||'').trim().toLowerCase(),status=$('postStatusFilter')?.value||'all',cat=$('postCategoryFilter')?.value||'all';
