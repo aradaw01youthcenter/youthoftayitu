@@ -384,7 +384,7 @@ async function requestCampaignImage(chatId: string, telegramUserId: string, link
     }
     query = query.eq("id", campaignIdOrLatest);
   } else {
-    query = query.in("status", ["approved", "design_ready", "awaiting_chatgpt_approval"])
+    query = query.in("status", ["approved", "metricool_draft", "design_ready", "awaiting_chatgpt_approval"])
       .order("updated_at", { ascending: false });
   }
   const { data: campaign, error } = await query.maybeSingle();
