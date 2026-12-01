@@ -421,21 +421,28 @@ async function telegramImportDraft(req: Request, body: any) {
     const post = await getFacebookPost(connection, pageToken, postId);
     const message = String(post.message || "").trim();
     const title = facebookPostTitle(message, post.created_time || null);
-    const content = message || "Facebook update from the Youth of Tayitu Page.";
+    const imageResult = await storeFacebookImages(postId, collectFacebookImageUrls(post));
+    const content = message || (imageResult.images.length
+      ? "Photos from the Youth of Tayitu Facebook Page."
+      : "Facebook update from the Youth of Tayitu Page.");
     const now = new Date().toISOString();
+    const images = [...new Set(imageResult.images)];
     const payload = {
       title, slug: facebookSlug(title), excerpt: content.slice(0, 180), content,
       category: "Social Media Content", status: "draft", published_at: null,
       social_platform: "facebook", social_url: post.permalink_url || ("https://www.facebook.com/" + postId),
-      images: [], cover_image: null, facebook_post_id: postId,
-      facebook_source_message: message, facebook_images: [],
+      images, cover_image: images[0] || null, facebook_post_id: postId,
+      facebook_source_message: message, facebook_images: images,
       facebook_source_updated_at: post.updated_time || post.created_time || null,
       facebook_synced_at: now, updated_at: now,
     };
     const { data: saved, error: saveError } = await admin.from("posts")
       .insert(payload).select("id,title,status").single();
-    if (saveError) throw new Error(saveError.message || "Could not create the website draft.");
-    return json({ ok: true, post: saved });
+    if (saveError) {
+      await removeUnusedFacebookImages(images);
+      throw new Error(saveError.message || "Could not create the website draft.");
+    }
+    return json({ ok: true, post: saved, image_count: images.length, image_warnings: imageResult.warnings });
   } catch (e) {
     console.error("Telegram Facebook draft import failed:", e);
     return json({ error: (e as Error).message || "Could not create the Facebook draft." }, 400);
