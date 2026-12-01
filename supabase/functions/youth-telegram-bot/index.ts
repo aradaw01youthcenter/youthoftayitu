@@ -418,7 +418,7 @@ async function receiveCampaignImage(message: Record<string, any>, link: Record<s
     .select("campaign_id,chat_id,requested_by,expires_at")
     .eq("telegram_user_id", telegramUserId).maybeSingle();
   if (error) throw error;
-  if (!pending || pending.chat_id !== chatId) return false;
+  if (!pending || pending.chat_id !== chatId || pending.requested_by !== link.supabase_user_id) return false;
   if (new Date(pending.expires_at).getTime() < Date.now()) {
     await admin.from("telegram_campaign_image_uploads").delete().eq("telegram_user_id", telegramUserId);
     await send(chatId, "That image upload request expired. Start again with /campaignimage latest.");
