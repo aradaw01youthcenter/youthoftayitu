@@ -392,6 +392,16 @@ async function campaignApprovals(chatId: string, link: Record<string, any>) {
     const designUrl = typeof campaign.canva_design_url === "string" &&
       /^https:\/\/(www\.)?canva\.(com|link)\//i.test(campaign.canva_design_url)
       ? campaign.canva_design_url : "";
+    const mediaUrl = typeof campaign.media_url === "string" && /^https:\/\//i.test(campaign.media_url)
+      ? campaign.media_url : "";
+    if (mediaUrl) {
+      await telegram("sendPhoto", {
+        chat_id: chatId,
+        photo: mediaUrl,
+        caption: "🎨 " + html(campaign.name || "Campaign preview"),
+        parse_mode: "HTML",
+      }).catch((error) => console.warn("Telegram campaign preview image could not be sent:", error));
+    }
     const lines = [
       "🎨 <b>" + html(campaign.name || "Untitled campaign") + "</b>",
       "Status: " + html(campaign.status),
