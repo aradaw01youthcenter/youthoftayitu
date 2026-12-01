@@ -109,7 +109,7 @@ async function ownerAction(req: Request, action: string, origin: string | null) 
     const result = await telegram("setWebhook", {
       url: FUNCTION_URL,
       secret_token: WEBHOOK_SECRET,
-      allowed_updates: ["message"],
+      allowed_updates: ["message", "callback_query"],
       drop_pending_updates: false,
     });
     return json({ ok: true, result, webhook_url: FUNCTION_URL }, 200, origin);
@@ -370,7 +370,101 @@ async function adminDrafts(chatId: string) {
   await send(chatId, "<b>Draft posts</b>\n\n" + (rows.join("\n\n") || "There are no draft posts.") +
     "\n\nReview and edit drafts in the website dashboard: " + SITE_URL + "/center-workspace/");
 }
-async function adminCampaigns(chatId: string) {
+
+async function campaignApprovals(chatId: string, link: Record<string, any>) {
+  if (link.admin_role !== "owner") {
+    await send(chatId, "Campaign approvals are available to the website owner only.");
+    return;
+  }
+  const { data, error } = await admin.from("campaign_workflows")
+    .select("id,name,objective,platform,language,status,content,canva_design_url,media_url,created_at")
+    .in("status", ["design_ready", "awaiting_chatgpt_approval"])
+    .order("updated_at", { ascending: false }).limit(8);
+  if (error) throw error;
+  if (!data?.length) {
+    await send(chatId, "✅ <b>No campaigns are waiting for your approval.</b>\nNew designs will appear here when they are ready.");
+    return;
+  }
+  for (const campaign of data) {
+    const content = campaign.content && typeof campaign.content === "object" ? campaign.content : {};
+    const caption = String(content.caption || content.text || "").trim();
+    const hashtags = String(content.hashtags || "").trim();
+    const designUrl = typeof campaign.canva_design_url === "string" &&
+      /^https:\/\/(www\\.)?canva\\.(com|link)\//i.test(campaign.canva_design_url)
+      ? campaign.canva_design_url : "";
+    const lines = [
+      "🎨 <b>" + html(campaign.name || "Untitled campaign") + "</b>",
+      "Status: " + html(campaign.status),
+      "Platform: " + html(campaign.platform || "Facebook"),
+      campaign.language ? "Language: " + html(campaign.language) : "",
+      campaign.objective ? "\n<b>Objective</b>\n" + html(campaign.objective) : "",
+      caption ? "\n<b>Caption</b>\n" + html(caption.slice(0, 2100)) : "\n<i>Caption not added yet.</i>",
+      hashtags ? "\n" + html(hashtags.slice(0, 350)) : "",
+      designUrl ? "\n\n<a href=\"" + html(designUrl) + "\">Open editable Canva design</a>" : "\n\n<i>Canva design link not available.</i>",
+    ].filter(Boolean);
+    await send(chatId, lines.join("\n"), {
+      inline_keyboard: [[
+        { text: "✅ Approve", callback_data: "campaign:approve:" + campaign.id },
+        { text: "❌ Reject", callback_data: "campaign:reject:" + campaign.id },
+      ]],
+    });
+  }
+}
+async function processCampaignDecision(query: Record<string, any>) {
+  const callbackId = String(query.id || "");
+  const data = String(query.data || "");
+  const match = data.match(/^campaign:(approve|reject):([0-9a-f-]{36})$/i);
+  const chatId = String(query.message?.chat?.id || "");
+  const telegramUserId = String(query.from?.id || "");
+  if (!callbackId) return;
+  if (!match || !chatId || query.message?.chat?.type !== "private") {
+    await telegram("answerCallbackQuery", { callback_query_id: callbackId, text: "Invalid approval action.", show_alert: true });
+    return;
+  }
+  const link = await linkedAdmin(telegramUserId, chatId);
+  if (!link || link.admin_role !== "owner") {
+    await telegram("answerCallbackQuery", { callback_query_id: callbackId, text: "Only the linked website owner can decide campaign approvals.", show_alert: true });
+    return;
+  }
+  const decision = match[1].toLowerCase();
+  const campaignId = match[2];
+  const nextStatus = decision === "approve" ? "approved" : "rejected";
+  const now = new Date().toISOString();
+  const { data: updated, error } = await admin.from("campaign_workflows")
+    .update({
+      status: nextStatus,
+      telegram_decision: decision,
+      telegram_decision_at: now,
+      telegram_decision_by: link.supabase_user_id,
+      updated_at: now,
+    })
+    .eq("id", campaignId)
+    .in("status", ["design_ready", "awaiting_chatgpt_approval"])
+    .select("id,name")
+    .maybeSingle();
+  if (error) throw error;
+  if (!updated) {
+    await telegram("answerCallbackQuery", { callback_query_id: callbackId, text: "This campaign was already decided or is no longer awaiting approval.", show_alert: true });
+    return;
+  }
+  await telegram("answerCallbackQuery", {
+    callback_query_id: callbackId,
+    text: decision === "approve" ? "Campaign approved in Telegram." : "Campaign rejected.",
+  });
+  const messageId = query.message?.message_id;
+  if (messageId) {
+    await telegram("editMessageReplyMarkup", {
+      chat_id: chatId,
+      message_id: messageId,
+      reply_markup: { inline_keyboard: [] },
+    }).catch(() => null);
+  }
+  const label = decision === "approve"
+    ? "✅ <b>Approved in Telegram.</b> This records your decision. Metricool scheduling is a separate next step."
+    : "❌ <b>Campaign rejected.</b> It will not be sent for publishing.";
+  await send(chatId, label + "\n\n<b>" + html(updated.name || "Campaign") + "</b>");
+}
+\nasync function adminCampaigns(chatId: string) {
   const { data, error } = await admin.from("campaign_workflows")
     .select("name,status,platform,scheduled_at,published_at,updated_at")
     .order("updated_at", { ascending: false }).limit(8);
@@ -464,12 +558,12 @@ async function processMessage(message: Record<string, any>) {
   }
 
   const link = await linkedAdmin(telegramUserId, chatId);
-  if (["/admin", "/overview", "/recent", "/libraryadmin", "/drafts", "/campaigns", "/readers", "/activity", "/importfb"].includes(command)) {
+  if (["/admin", "/overview", "/recent", "/libraryadmin", "/drafts", "/campaigns", "/readers", "/activity", "/importfb", "/approvals"].includes(command)) {
     if (!link) {
       await send(chatId, "This command is for approved administrators. Sign in to the website dashboard and link your Telegram account using a one-time code.");
       return;
     }
-    if (command === "/importfb") { await importFacebookDraft(chatId, args[0] || ""); return; }
+    if (command === "/importfb") { await importFacebookDraft(chatId, args[0] || ""); return; }\n    if (command === "/approvals") { await campaignApprovals(chatId, link); return; }
     if (command === "/overview") { await adminOverview(chatId); return; }
     if (command === "/recent") { await adminRecent(chatId); return; }
     if (command === "/drafts") { await adminDrafts(chatId); return; }
@@ -507,7 +601,7 @@ async function handleWebhook(req: Request) {
     }).eq("update_id", updateId);
   }
   try {
-    if (update.message) await processMessage(update.message);
+    if (update.message) await processMessage(update.message);\n    if (update.callback_query) await processCampaignDecision(update.callback_query);
     await admin.from("telegram_bot_updates").update({
       status: "done", processed_at: new Date().toISOString(),
     }).eq("update_id", updateId);
